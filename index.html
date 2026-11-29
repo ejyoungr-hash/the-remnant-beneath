@@ -417,6 +417,7 @@
 <script src="data/items.js"></script>
 <script src="data/sprites.js"></script>
 <script src="data/scenery.js"></script>
+<script src="data/voices.js"></script>
 <script>
 'use strict';
 /* ================= DATA ================= */
@@ -1383,11 +1384,60 @@ var SFX={
 var VOICE={bram:[.55,.85,0],dell:[.9,.95,0],renn:[.75,1,0],mira:[1.25,1,1],joren:[.65,.9,0],sable:[1.35,1,1],girl:[1.7,1.15,1],grak:[.35,.8,0],narr:[.6,.85,0],zeke:[.8,.9,0],maren:[1.1,.8,1],colossus:[.3,.7,0],hilda:[1.2,.95,1],ivo:[.8,1,0],traveler:[.6,.85,0],wraith:[.25,.7,0], pell:[.5,.8,0], mudfoot:[.7,.9,0],nix:[1.15,.95,1],unit7:[.8,.85,0],vendor9:[1.05,.95,0],shadowknight:[.4,.75,0],robot:[.7,.8,0]};
 var VHER={swordsman:[.9,1],spear:[1,1],bow:[1.1,1.05],mage:[1.2,.95],guardian:[.7,.9]};
 var sayN=0;
+var voiceAudio=null; /* currently playing recorded voice clip */
+/* Recorded voice clips (data/voices.js, VOICE_CLIPS): key is speaker + '\n'
+   + exact page text -> 'voices/<file>'. Hero keys use the hero id (cassian,
+   lyra, corin, wren, thorne, aria, alaric, selene, gareth, freya) so the
+   clip follows the hero the player picked. */
+function heroVoiceId(){
+  var h=HEROES[G.hero].id, f=G.gender==='female';
+  if(h==='swordsman') return f?'lyra':'cassian';
+  if(h==='spear') return f?'wren':'corin';
+  if(h==='bow') return f?'aria':'thorne';
+  if(h==='mage') return f?'selene':'alaric';
+  return f?'freya':'gareth';
+}
+function stopClip(){ if(voiceAudio){ try{voiceAudio.pause();}catch(e){} voiceAudio=null; } }
+function playClipFile(file){
+  try{
+    var a=new Audio(file); a.volume=SETTINGS.sfxVol; voiceAudio=a;
+    var p=a.play(); if(p&&p.catch) p.catch(function(){});
+    return true;
+  }catch(e){ return false; }
+}
+/* Play the setup-screen synopsis narration (the Story panel). */
+function playSynopsis(){
+  if(!SETTINGS.voice) return;
+  stopClip();
+  try{speechSynthesis.cancel();}catch(e){}
+  var t=$('synopsis').textContent.replace(/\s+/g,' ').trim();
+  var file=(window.VOICE_CLIPS||{})['narr\n'+t];
+  if(file) playClipFile(file);
+}
 function vPick(f){try{var vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return;var m=f?/female|zira|samantha|aria|jenny/i:/male|daniel|david|guy/i;return vs.find(v=>m.test(v.name))||(f?vs[vs.length-1]:vs[0])}catch(e){return}}
 function say(sp,txt,b){
-if(!SETTINGS.voice||!window.speechSynthesis)return;
+if(!SETTINGS.voice)return;
+var n=++sayN;
+stopClip();
+try{speechSynthesis.cancel();}catch(e){}
+/* Recorded clip first; fall back to the old speech-synthesis voice when a
+   line has no clip (or the clip file cannot play, e.g. single-file copy). */
+var key=(sp==='hero'?heroVoiceId():sp)+'\n'+txt;
+var file=(window.VOICE_CLIPS||{})[key];
+if(file){
+  try{
+    var a=new Audio(file); a.volume=SETTINGS.sfxVol; voiceAudio=a;
+    var p=a.play();
+    if(p&&p.catch) p.catch(function(){ if(n===sayN) sayTTS(sp,txt,b,n); });
+    return;
+  }catch(e){}
+}
+sayTTS(sp,txt,b,n);
+}
+function sayTTS(sp,txt,b,n){
+if(!window.speechSynthesis)return;
 try{
-var n=++sayN,t=0,S=speechSynthesis;S.cancel();
+var t=0,S=speechSynthesis;
 var pr=sp==='hero'?VHER[HEROES[G.hero].id]:VOICE[sp];
 var u=new SpeechSynthesisUtterance(txt),f=sp==='hero'?+(G.gender==='female'):pr[2],v=vPick(f);
 if(v)u.voice=v;
@@ -1395,7 +1445,7 @@ u.pitch=pr[0]+(sp==='hero'&&G.gender==='female'?.35:0),u.rate=pr[1];
 (function w(){if(n!==sayN)return;if(t++<(b?S.speaking?15:0:5))return setTimeout(w,100);try{S.speak(u)}catch(e){}})();
 }catch(e){}
 }
-function stopVoice(){sayN++;try{speechSynthesis.cancel()}catch(e){}}
+function stopVoice(){sayN++;stopClip();try{speechSynthesis.cancel()}catch(e){}}
 function sayDlg(){var p=dlgPages[dlgPage];if(p)say(p.sp==='hero'?'hero':dlgNpcId,p.txt)}
 /* Meadowlands theme — gentle pentatonic, soft triangle + harp-like plucks */
 var MELODY=[523,587,659,784,659,587,523,587, 440,523,587,659,587,523,440,392, 523,587,659,880,784,659,587,659, 587,523,440,392,440,523,0,0];
@@ -1558,6 +1608,7 @@ function openSetup(i){
   renderSetup();
 }
 function closeSetup(){
+  stopVoice();
   $('setupPanel').classList.remove('open'); $('slotsPanel').style.display=''; renderSlots();
 }
 function renderSetup(){
@@ -1598,7 +1649,7 @@ $('startBtn').addEventListener('click',function(){
 });
 $('setupBack').addEventListener('click',closeSetup);
 $('howBtn').addEventListener('click',function(){ audioInit(); SFX.select(); $('howOverlay').classList.add('open'); });
-$('storyBtn').addEventListener('click',function(){ $('synopsis').classList.toggle('open'); SFX.select(); });
+$('storyBtn').addEventListener('click',function(){ var s=$('synopsis'); s.classList.toggle('open'); SFX.select(); if(s.classList.contains('open')) playSynopsis(); else stopVoice(); });
 $('howClose').addEventListener('click',function(){ $('howOverlay').classList.remove('open'); });
 /* ================= CUTSCENE ================= */
 var cutPanel=0, cutPages=[], cutPage=0, cutActive=false, cutDone=null, cutSp='narr', cutStandalone=false, cutPanels=null;
@@ -1743,6 +1794,7 @@ function startColossusAfter(){
   who('THE OLD STORIES');
   cutPages=COLOSSUS_AFTER_PAGES.slice();cutPage=0;
   cutDone=function(){ showView('gameView'); checkMasterKeyCombine(); };
+  cut0();
 }
 function startWraithMeeting(){
   bossMeetId='wraith';
