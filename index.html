@@ -85,7 +85,7 @@
   .textbox .txt { font-size:clamp(15px,2.4vw,18px); line-height:1.5; color:#f5efdb; min-height:48px; }
   .textbox .next { text-align:right; color:#c9a44a; font-size:12px; }
   /* Fix 15: dialogue hint centered at the bottom middle of the box. */
-  #dlg .next { text-align:center; }
+  #dlg .next { flex:0 0 auto; text-align:center; }
   #cutSkip { position:absolute; top:12px; right:12px; z-index:31; }
   /* ---------- Game ---------- */
   #gameView { padding:0; background:#060a14; }
@@ -110,7 +110,13 @@
   #toast.show { opacity:1; }
   /* dialogue */
   #dlg { display:none; }
-  #dlg.open { display:flex; }
+  /* Fix 16: the prompt gets its own full-width row below the portrait row
+     (column flex). #dlg used to be a row flex, so the prompt was a narrow
+     strip squeezed in beside the portrait — when a hero spoke, the portrait
+     (row-reversed to the right) sat against that strip and covered the
+     start of the "tap / E / Space" text. In a column layout the portrait
+     row and the prompt row can never overlap, for any speaker. */
+  #dlg.open { display:flex; flex-direction:column; }
   #dlgPortrait { width:104px; height:104px; object-fit:cover; border-radius:6px; border:1px solid #8a6d2f; flex:0 0 auto; }
   #dlgBody { flex:1; min-width:0; }
   .dlg-wrap { display:flex; gap:14px; align-items:flex-start; }
