@@ -167,7 +167,7 @@
   #touchBtns { display:grid; grid-template-columns:repeat(2, 62px); gap:9px; pointer-events:auto; }
   .tbtn { width:62px; height:62px; border-radius:50%; background:rgba(20,30,55,.65); border:1px solid rgba(159,178,216,.6); color:#f2e8c9; font-size:11px; letter-spacing:.03em; min-height:62px; }
   .tbtn.atk { background:rgba(138,109,47,.75); font-size:12px; }
-  #topBtns { position:absolute; top:142px; right:12px; z-index:24; display:none; flex-direction:column; gap:8px; }
+  #topBtns { position:absolute; top:142px; right:12px; z-index:24; display:none; flex-direction:column; gap:8px; align-items:flex-end; }
   body.phone #topBtns { display:flex; }
   body.phone.desktop-forced #topBtns { display:none; }
   #topBtns button { width:48px; height:48px; border-radius:50%; background:rgba(20,30,55,.65); border:1px solid rgba(159,178,216,.6); color:#f2e8c9; font-size:10px; min-height:48px;}
@@ -175,6 +175,9 @@
   body:not(.phone) #topBtns { display:flex; }
   body:not(.phone) #topBtns button:not(#tbControls) { display:none; }
   #topBtns #tbControls { width:auto; min-width:48px; padding:0 12px; border-radius:24px; font-size:11px; letter-spacing:.06em; }
+  /* brief controls reference, always visible under the CONTROLS button */
+  #ctrlHelp { pointer-events:none; text-align:right; font-size:10px; line-height:1.55; color:#f2e8c9; background:rgba(20,30,55,.55); border:1px solid rgba(159,178,216,.35); border-radius:8px; padding:5px 8px; max-width:190px; }
+  #ctrlHelp b { color:#ffd97a; font-weight:600; }
   @media (prefers-reduced-motion: reduce) { * { animation-duration:.01s !important; } }
 </style>
 </head>
@@ -256,6 +259,7 @@
         <button id="tbMap">MAP</button>
         <button id="tbBag">BAG</button>
         <button id="tbControls">CONTROLS</button>
+        <div id="ctrlHelp">Move <b>WASD</b>/arrows &middot; Talk <b>E</b><br>Attack <b>Space</b>/<b>J</b> &middot; 2nd weapon <b>K</b><br>Pause <b>Esc</b>/<b>P</b></div>
       </div>
       <div id="touchUI">
         <div id="stick"><div id="stickKnob"></div></div>
@@ -506,7 +510,7 @@ vendor9Repeat:['GREETINGS, VALUED CUSTOMER! EVERYTHING IS STILL UNDER WARRANTY. 
  girlNext:['I found another secret! Follow me, follow me!','@Another one? You\u2019re good at this.','There is another chest, and it is shiny too!'],
  dellGoatWait:['Bessie is white, one bent horn. She likes the Flower Field \u2014 all those flowers to eat.','@The Flower Field. I\u2019ll look there.','If she follows you, just walk her home to me.'],
  dellGoatDone:['Bessie! Oh, you found her, you wonderful soul!','@She followed me all the way from the Flower Field. She has a mind of her own.','Thirty coins, as promised \u2014 and take this ember shard. The meadow provides, and so do I.','@Thank you, Dell. Take good care of her.'],
- rennTrouble:['The goblins are getting bold \u2014 they press right up to the village fences now.','@Six goblins? I\u2019ve been waiting for a real fight.','Thin them out for me. Six of the beasts down, and I\u2019ll pay you fifty coins for the trouble.','@Fifty coins. Done \u2014 I\u2019ll thin them out.'],
+ rennTrouble:['The goblins are getting bold \u2014 they press right up to the village fences now. Six of the beasts, at least, and more coming.','@Six goblins? I\u2019ve been waiting for a real fight.','Thin them out for me. Six of the beasts down, and I\u2019ll pay you fifty coins for the trouble.','@Fifty coins. Done \u2014 I\u2019ll thin them out.'],
  rennTroubleWait:['Six goblins, that is the count.','@I\u2019m working on it. Six it is.','Keep at it \u2014 the den and the meadows are crawling with them.'],
  rennTroubleDone:['Six down, and the village can breathe again. Fifty coins, as promised.','@Glad to help. The fences should hold for a while now.','You are becoming someone this village can count on.','@I\u2019m just getting started.'],
  rennHunt:['The shadow wolves press in from the Thornwood, bold as brass \u2014 and the packs in the Whitepeak are no better.','@What do you need from me, Captain?','Bring down four of the beasts. Four pelts\u2019 worth of proof, and I\u2019ll see you armed for distance.','@Four shadow wolves. Consider it done.'],
@@ -776,7 +780,7 @@ function completeTrouble(){
 var KEY_NAMES={meadow:'Meadow Key',thorn:'Thorn Key',dust:'Dust Key',peak:'Peak Key',master:'Master Key'};
 var grakImg=new Image(); grakImg.src=GRAK_SPRITE;
 /* SPRITE_DATA lives in data/sprites.js */
-var SPRITE_ASPECT={ hero_swordsman_male:0.585, hero_swordsman_female:0.69, hero_spear_male:0.645, hero_spear_female:0.59, hero_bow_male:0.78, hero_bow_female:1.13, hero_mage_male:0.83, hero_mage_female:0.86, hero_guardian_male:1.375, hero_guardian_female:1.07, npc_bram:0.8, npc_dell:0.6071, npc_renn:0.78, npc_mira:0.51, npc_joren:0.865, npc_girl:0.8929, goblin:0.89,hero_swordsman_male_sb:0.863,hero_swordsman_male_ea:0.863,hero_swordsman_male_eb:0.863,hero_swordsman_male_na:0.863,hero_swordsman_male_nb:0.863,hero_swordsman_female_sb:0.85,hero_swordsman_female_ea:0.85,hero_swordsman_female_eb:0.85,hero_swordsman_female_na:0.85,hero_swordsman_female_nb:0.85,hero_spear_male_sb:0.775,hero_spear_male_ea:0.775,hero_spear_male_eb:0.775,hero_spear_male_na:0.775,hero_spear_male_nb:0.775,hero_spear_female_sb:0.8,hero_spear_female_ea:0.8,hero_spear_female_eb:0.8,hero_spear_female_na:0.8,hero_spear_female_nb:0.8,hero_bow_male_sb:0.975,hero_bow_male_ea:0.975,hero_bow_male_eb:0.975,hero_bow_male_na:0.975,hero_bow_male_nb:0.975,hero_bow_female_sb:1.1625,hero_bow_female_ea:1.163,hero_bow_female_eb:1.163,hero_bow_female_na:1.163,hero_bow_female_nb:1.163,hero_mage_male_sb:0.925,hero_mage_male_ea:0.925,hero_mage_male_eb:0.925,hero_mage_male_na:0.925,hero_mage_male_nb:0.925,hero_mage_female_sb:0.938,hero_mage_female_ea:0.938,hero_mage_female_eb:0.938,hero_mage_female_na:0.938,hero_mage_female_nb:0.938,hero_guardian_male_sb:1.375, hero_guardian_male_sa:1.375,hero_guardian_male_ea:1.375,hero_guardian_male_eb:1.375,hero_guardian_male_na:1.375,hero_guardian_male_nb:1.375,hero_guardian_female_sb:1.2,hero_guardian_female_ea:1.2,hero_guardian_female_eb:1.2,hero_guardian_female_na:1.2,hero_guardian_female_nb:1.2,goat_ea:1.156,goat_eb:1.156,goblin_sb:1.2,goblin_ea:1.2,goblin_eb:1.2,goblin_na:1.2,goblin_nb:1.2,girl_sb:0.8929,girl_ea:0.8929,girl_eb:0.8929,girl_na:0.8929,girl_nb:0.8929,grak_sa:0.871,grak_sb:0.879,grak_ea:0.879,grak_eb:0.879,grak_na:0.879,grak_nb:0.879,hero_mage_male_sa:0.925,hero_mage_female_sa:0.938,hero_guardian_female_sa:1.2,hero_atk_swordsman_a:1.3,hero_atk_swordsman_b:1.3,hero_atk_swordsman_c:1.3,hero_atk_spear_a:1.5,hero_atk_spear_b:1.5,hero_atk_spear_c:1.5,hero_atk_bow_a:0.988,hero_atk_bow_b:0.988,hero_atk_bow_c:0.988,hero_atk_mage_a:1.312,hero_atk_mage_b:1.312,hero_atk_mage_c:1.312,hero_atk_guardian_a:0.9,hero_atk_guardian_b:0.9,hero_atk_guardian_c:0.9,hero_swordsman_male_nw:1.0156,hero_swordsman_male_nw_sb:1.0156,hero_swordsman_male_nw_ea:1.0156,hero_swordsman_male_nw_eb:1.0156,hero_swordsman_male_nw_na:1.0156,hero_swordsman_male_nw_nb:1.0156,hero_swordsman_female_nw:0.8438,hero_swordsman_female_nw_sb:0.8438,hero_swordsman_female_nw_ea:0.8438,hero_swordsman_female_nw_eb:0.8438,hero_swordsman_female_nw_na:0.8438,hero_swordsman_female_nw_nb:0.8438,hero_spear_male_nw:0.9531,hero_spear_male_nw_sb:0.9531,hero_spear_male_nw_ea:0.9531,hero_spear_male_nw_eb:0.9531,hero_spear_male_nw_na:0.9531,hero_spear_male_nw_nb:0.9531,hero_spear_female_nw:0.9375,hero_spear_female_nw_sb:0.9375,hero_spear_female_nw_ea:0.9375,hero_spear_female_nw_eb:0.9375,hero_spear_female_nw_na:0.9375,hero_spear_female_nw_nb:0.9375,hero_bow_male_nw:1.0469,hero_bow_male_nw_sb:1.0469,hero_bow_male_nw_ea:1.0469,hero_bow_male_nw_eb:1.0469,hero_bow_male_nw_na:1.0469,hero_bow_male_nw_nb:1.0469,hero_bow_female_nw:1.1562,hero_bow_female_nw_sb:1.1562,hero_bow_female_nw_ea:1.1562,hero_bow_female_nw_eb:1.1562,hero_bow_female_nw_na:1.1562,hero_bow_female_nw_nb:1.1562,hero_mage_male_nw:1.0312,hero_mage_male_nw_sb:1.0312,hero_mage_male_nw_ea:1.0312,hero_mage_male_nw_eb:1.0312,hero_mage_male_nw_na:1.0312,hero_mage_male_nw_nb:1.0312,hero_mage_female_nw:1.0469,hero_mage_female_nw_sb:1.0469,hero_mage_female_nw_ea:1.0469,hero_mage_female_nw_eb:1.0469,hero_mage_female_nw_na:1.0469,hero_mage_female_nw_nb:1.0469,hero_guardian_male_nw:1.375,hero_guardian_male_nw_sb:1.375,hero_guardian_male_nw_ea:1.375,hero_guardian_male_nw_eb:1.375,hero_guardian_male_nw_na:1.375,hero_guardian_male_nw_nb:1.375,hero_guardian_female_nw:1.2031,hero_guardian_female_nw_sb:1.2031,hero_guardian_female_nw_ea:1.2031,hero_guardian_female_nw_eb:1.2031,hero_guardian_female_nw_na:1.2031,hero_guardian_female_nw_nb:1.2031,hero_atk_swordsman_female_a:1.175,hero_atk_swordsman_female_b:1.175,hero_atk_swordsman_female_c:1.175,hero_atk_spear_female_a:1.225,hero_atk_spear_female_b:1.225,hero_atk_spear_female_c:1.225,hero_atk_bow_female_a:1.45,hero_atk_bow_female_b:1.45,hero_atk_bow_female_c:1.45,hero_atk_mage_female_a:1.4875,hero_atk_mage_female_b:1.4875,hero_atk_mage_female_c:1.4875,hero_atk_guardian_female_a:1.3125,hero_atk_guardian_female_b:1.3125,hero_atk_guardian_female_c:1.3125,wpon_sword:0.3438,wpon_spear:0.1667,wpon_bow:0.2188,wpon_mage:0.2292,wpon_guardian:0.7812,wpon_dagger:0.4,wolf:0.7083,wolf_sb:0.7083,wolf_na:1.0972,wolf_nb:1.0972,wolf_ea:1.3333,wolf_eb:1.4394,wisp:0.6806,wisp_ea:0.6806,wisp_na:0.6806,wisp_sb:0.7639,wisp_eb:0.7639,wisp_nb:0.7639,npc_sable:0.4107,npc_zeke:0.655,npc_maren:0.5375,golem:0.607,golem_ea:0.607,golem_eb:0.911,golem_sb:0.607,golem_na:0.607,golem_nb:0.911,colossus:1.27,npc_hilda:0.74,npc_ivo:0.775,npc_traveler:0.525,wraith:0.9475, npc_pell:0.885, npc_mudfoot:0.7875,npc_nix:.7775,npc_unit7:.82,npc_vendor9:.9775,knight:.6667,knight_sb:.7639,knight_ea:.6667,knight_eb:.7639,knight_na:.6667,knight_nb:.7639};
+var SPRITE_ASPECT={ hero_swordsman_male:0.585, hero_swordsman_female:0.69, hero_spear_male:0.645, hero_spear_female:0.59, hero_bow_male:0.78, hero_bow_female:1.13, hero_mage_male:0.83, hero_mage_female:0.86, hero_guardian_male:1.375, hero_guardian_female:1.07, npc_bram:0.8, npc_dell:0.6071, npc_renn:0.78, npc_mira:0.51, npc_joren:0.865, npc_girl:0.8929, goblin:0.89,hero_swordsman_male_sb:0.863,hero_swordsman_male_ea:0.863,hero_swordsman_male_eb:0.863,hero_swordsman_male_na:0.863,hero_swordsman_male_nb:0.863,hero_swordsman_female_sb:0.85,hero_swordsman_female_ea:0.85,hero_swordsman_female_eb:0.85,hero_swordsman_female_na:0.85,hero_swordsman_female_nb:0.85,hero_spear_male_sb:0.775,hero_spear_male_ea:0.775,hero_spear_male_eb:0.775,hero_spear_male_na:0.775,hero_spear_male_nb:0.775,hero_spear_female_sb:0.8,hero_spear_female_ea:0.8,hero_spear_female_eb:0.8,hero_spear_female_na:0.8,hero_spear_female_nb:0.8,hero_bow_male_sb:0.975,hero_bow_male_ea:0.975,hero_bow_male_eb:0.975,hero_bow_male_na:0.975,hero_bow_male_nb:0.975,hero_bow_female_sb:1.1625,hero_bow_female_ea:1.163,hero_bow_female_eb:1.163,hero_bow_female_na:1.163,hero_bow_female_nb:1.163,hero_mage_male_sb:0.925,hero_mage_male_ea:0.925,hero_mage_male_eb:0.925,hero_mage_male_na:0.925,hero_mage_male_nb:0.925,hero_mage_female_sb:0.938,hero_mage_female_ea:0.938,hero_mage_female_eb:0.938,hero_mage_female_na:0.938,hero_mage_female_nb:0.938,hero_guardian_male_sb:1.375, hero_guardian_male_sa:1.375,hero_guardian_male_ea:1.375,hero_guardian_male_eb:1.375,hero_guardian_male_na:1.375,hero_guardian_male_nb:1.375,hero_guardian_female_sb:1.2,hero_guardian_female_ea:1.2,hero_guardian_female_eb:1.2,hero_guardian_female_na:1.2,hero_guardian_female_nb:1.2,goat_ea:1.156,goat_eb:1.156,goat_na:1.156,goat_nb:1.156,goat_sa:1.156,goat_sb:1.156,goblin_sb:1.2,goblin_ea:1.2,goblin_eb:1.2,goblin_na:1.2,goblin_nb:1.2,girl_sb:0.8929,girl_ea:0.8929,girl_eb:0.8929,girl_na:0.8929,girl_nb:0.8929,grak_sa:0.871,grak_sb:0.879,grak_ea:0.879,grak_eb:0.879,grak_na:0.879,grak_nb:0.879,hero_mage_male_sa:0.925,hero_mage_female_sa:0.938,hero_guardian_female_sa:1.2,hero_atk_swordsman_a:1.3,hero_atk_swordsman_b:1.3,hero_atk_swordsman_c:1.3,hero_atk_spear_a:1.5,hero_atk_spear_b:1.5,hero_atk_spear_c:1.5,hero_atk_bow_a:0.988,hero_atk_bow_b:0.988,hero_atk_bow_c:0.988,hero_atk_mage_a:1.312,hero_atk_mage_b:1.312,hero_atk_mage_c:1.312,hero_atk_guardian_a:0.9,hero_atk_guardian_b:0.9,hero_atk_guardian_c:0.9,hero_swordsman_male_nw:1.0156,hero_swordsman_male_nw_sb:1.0156,hero_swordsman_male_nw_ea:1.0156,hero_swordsman_male_nw_eb:1.0156,hero_swordsman_male_nw_na:1.0156,hero_swordsman_male_nw_nb:1.0156,hero_swordsman_female_nw:0.8438,hero_swordsman_female_nw_sb:0.8438,hero_swordsman_female_nw_ea:0.8438,hero_swordsman_female_nw_eb:0.8438,hero_swordsman_female_nw_na:0.8438,hero_swordsman_female_nw_nb:0.8438,hero_spear_male_nw:0.9531,hero_spear_male_nw_sb:0.9531,hero_spear_male_nw_ea:0.9531,hero_spear_male_nw_eb:0.9531,hero_spear_male_nw_na:0.9531,hero_spear_male_nw_nb:0.9531,hero_spear_female_nw:0.9375,hero_spear_female_nw_sb:0.9375,hero_spear_female_nw_ea:0.9375,hero_spear_female_nw_eb:0.9375,hero_spear_female_nw_na:0.9375,hero_spear_female_nw_nb:0.9375,hero_bow_male_nw:1.0469,hero_bow_male_nw_sb:1.0469,hero_bow_male_nw_ea:1.0469,hero_bow_male_nw_eb:1.0469,hero_bow_male_nw_na:1.0469,hero_bow_male_nw_nb:1.0469,hero_bow_female_nw:1.1562,hero_bow_female_nw_sb:1.1562,hero_bow_female_nw_ea:1.1562,hero_bow_female_nw_eb:1.1562,hero_bow_female_nw_na:1.1562,hero_bow_female_nw_nb:1.1562,hero_mage_male_nw:1.0312,hero_mage_male_nw_sb:1.0312,hero_mage_male_nw_ea:1.0312,hero_mage_male_nw_eb:1.0312,hero_mage_male_nw_na:1.0312,hero_mage_male_nw_nb:1.0312,hero_mage_female_nw:1.0469,hero_mage_female_nw_sb:1.0469,hero_mage_female_nw_ea:1.0469,hero_mage_female_nw_eb:1.0469,hero_mage_female_nw_na:1.0469,hero_mage_female_nw_nb:1.0469,hero_guardian_male_nw:1.375,hero_guardian_male_nw_sb:1.375,hero_guardian_male_nw_ea:1.375,hero_guardian_male_nw_eb:1.375,hero_guardian_male_nw_na:1.375,hero_guardian_male_nw_nb:1.375,hero_guardian_female_nw:1.2031,hero_guardian_female_nw_sb:1.2031,hero_guardian_female_nw_ea:1.2031,hero_guardian_female_nw_eb:1.2031,hero_guardian_female_nw_na:1.2031,hero_guardian_female_nw_nb:1.2031,hero_atk_swordsman_female_a:1.175,hero_atk_swordsman_female_b:1.175,hero_atk_swordsman_female_c:1.175,hero_atk_spear_female_a:1.225,hero_atk_spear_female_b:1.225,hero_atk_spear_female_c:1.225,hero_atk_bow_female_a:1.45,hero_atk_bow_female_b:1.45,hero_atk_bow_female_c:1.45,hero_atk_mage_female_a:1.4875,hero_atk_mage_female_b:1.4875,hero_atk_mage_female_c:1.4875,hero_atk_guardian_female_a:1.3125,hero_atk_guardian_female_b:1.3125,hero_atk_guardian_female_c:1.3125,wpon_sword:0.3438,wpon_spear:0.1667,wpon_bow:0.2188,wpon_mage:0.2292,wpon_guardian:0.7812,wpon_dagger:0.4,wolf:0.7083,wolf_sb:0.7083,wolf_na:1.0972,wolf_nb:1.0972,wolf_ea:1.3333,wolf_eb:1.4394,wisp:0.6806,wisp_ea:0.6806,wisp_na:0.6806,wisp_sb:0.7639,wisp_eb:0.7639,wisp_nb:0.7639,npc_sable:0.4107,npc_zeke:0.655,npc_maren:0.5375,golem:0.607,golem_ea:0.607,golem_eb:0.911,golem_sb:0.607,golem_na:0.607,golem_nb:0.911,colossus:1.27,npc_hilda:0.74,npc_ivo:0.775,npc_traveler:0.525,wraith:0.9475, npc_pell:0.885, npc_mudfoot:0.7875,npc_nix:.7775,npc_unit7:.82,npc_vendor9:.9775,knight:.6667,knight_sb:.7639,knight_ea:.6667,knight_eb:.7639,knight_na:.6667,knight_nb:.7639};
 var spriteImgs={};
 Object.keys(SPRITE_DATA).forEach(function(k){ var im=new Image(); im.src=SPRITE_DATA[k]; spriteImgs[k]=im; });
 /* ================= SCENERY ART (real artwork, Meadowlands) ================= */
@@ -1213,6 +1217,49 @@ function grakStats(){ return G.diff==='Easy'?{hp:6,dmg:1}:G.diff==='Hard'?{hp:14
 function thornStats(){ return G.diff==='Easy'?{hp:8,dmg:1}:G.diff==='Hard'?{hp:16,dmg:3}:{hp:12,dmg:2}; }
 function colossusStats(){ return G.diff==='Easy'?{hp:10,dmg:1}:G.diff==='Hard'?{hp:18,dmg:3}:{hp:14,dmg:2}; }
 function hasKey(k){ return (G.keys||[]).indexOf(k)>=0; }
+/* ================= BOSS GATES (item 17) ================= */
+/* A realm boss stays locked until that realm's other quests are done.
+   Each gate lists [done-test, short name] so the lock message can name
+   exactly what is left. Only quests with a completable 'done' state
+   count. Deliberately NOT gated here:
+   - Wolf Pelts (Thornwood): Sable buys pelts forever, 5 coins apiece —
+     there is no 'done' state. It counts once the hero has sold at
+     least one pelt (G.peltsSold, set in sellPelts), which is the
+     quest's actual content: hunt a wolf, bring the pelt to Sable.
+   - Renn's 'Shadow wolves' sidearm quest (Meadowlands): optional —
+     the sidearm can be bought at the Armory instead — and mages never
+     receive it, so gating on it would soft-lock mages. Excluded.
+   - Minigames and the village girl's chest chain: not quests.
+   - The Shadow Knight (final boss, The Remnant): not a realm boss;
+     not gated by this change.
+   Every gated quest is completable before its boss with the boss
+   locked: the Goblin Den still spawns its 4 goblins while Grak is
+   locked, so Goblin Trouble can be finished from inside the den. */
+var BOSS_GATES={
+  grak:{realm:'Meadowlands',boss:'Grak',quests:[
+    [function(){ return G.quest==='done'; },'sunleaf for Mira'],
+    [function(){ return G.goat==='done'; },'Bessie the goat'],
+    [function(){ return G.trouble==='done'; },'Goblin Trouble'] ]},
+  thornwolf:{realm:'Thornwood',boss:'the Thornwolf',quests:[
+    [function(){ return G.axe==='done'; },'Joren\u2019s axe'],
+    [function(){ return G.peltsSold===true; },'a wolf pelt for Sable'] ]},
+  colossus:{realm:'Dustfall',boss:'Korvath',quests:[
+    [function(){ return G.water==='done'; },'the Water Run'],
+    [function(){ return G.relic==='done'; },'Old Maren\u2019s relic'] ]},
+  wraith:{realm:'Whitepeak',boss:'the Storm Wraith',quests:[
+    [function(){ return G.pack==='done'; },'the Frozen Traveler\u2019s pack'],
+    [function(){ return G.crystals==='done'; },'the storm crystals'] ]}
+};
+function bossGateRemaining(id){
+  var left=[];
+  BOSS_GATES[id].quests.forEach(function(q){ if(!q[0]()) left.push(q[1]); });
+  return left;
+}
+function bossLocked(id){ return bossGateRemaining(id).length>0; }
+function bossLockMessage(id){
+  var g=BOSS_GATES[id], left=bossGateRemaining(id), n=left.length;
+  return g.boss+' will not face you yet \u2014 finish the '+g.realm+' quests first ('+n+' quest'+(n===1?'':'s')+' left: '+left.join(', ')+').';
+}
 /* screens: col,row on the meadow grid */
 var SCREENS={
  village:{name:'Village',col:1,row:1,type:'village',goblins:0},
@@ -1379,7 +1426,11 @@ var SFX={
   hit:function(){ if(AC){ tone(160,AC.currentTime,.12,'square',.18); noiseBurst(AC.currentTime,.08,.15,900,200);} },
   hurt:function(){ if(AC) tone(220,AC.currentTime,.2,'sawtooth',.12,null,110); },
   coin:function(){ if(AC){ var t=AC.currentTime; tone(988,t,.08,'sine',.16); tone(1319,t+.07,.16,'sine',.16);} },
-  chest:function(){ if(AC){ var t=AC.currentTime; [523,659,784].forEach(function(f,i){ tone(f,t+i*.09,.18,'triangle',.16); }); } },
+  chest:function(){ if(AC){ var t=AC.currentTime;
+    /* wooden creak as the lid lifts: low groaning slide + hinge rub, then the chime */
+    tone(150,t,.5,'sawtooth',.05,null,70);
+    noiseBurst(t,.5,.14,520,150);
+    [523,659,784].forEach(function(f,i){ tone(f,t+.38+i*.09,.18,'triangle',.16); }); } },
   shrine:function(){ if(AC){ var t=AC.currentTime; [392,523,659,784].forEach(function(f,i){ tone(f,t+i*.13,.5,'sine',.14); }); } },
   defeat:function(){ if(AC){ var t=AC.currentTime; tone(520,t,.3,'triangle',.15,null,180); tone(880,t+.05,.2,'sine',.06,null,1400);} },
   fanfare:function(){ if(AC){ var t=AC.currentTime; [523,659,784,1047].forEach(function(f,i){ tone(f,t+i*.12,.4,'triangle',.16); }); } },
@@ -1475,7 +1526,18 @@ var MIST_BASS=[73,0,0,0, 87,0,0,0, 73,0,0,0, 65,0,0,0];
    over a deep pulse. New for slice 1; Eric has not heard it yet. */
 var REMNANT_MELODY=[147,0,0,0, 175,0,0,0, 220,0,0,0, 262,0,0,0, 220,0,0,0, 175,0,0,0, 147,0,0,0, 0,0,0,0];
 var REMNANT_BASS=[55,0,0,0, 65,0,0,0, 55,0,0,0, 49,0,0,0];
-function startMusic(){
+/* Hosted MP3 music (v35): soft realm tracks on Netlify; the synth melodies above stay as the offline fallback */
+var MUSIC_BASE='https://remnant-music.netlify.app/music/';
+var MUSIC_TRACKS={meadow:'meadowlands.mp3',thornwood:'thornwood.mp3',dustfall:'dustfall.mp3',whitepeak:'whitepeak.mp3',mistmire:'mistmire.mp3',remnant:'remnant.mp3'};
+var musicAudio=null, musicSrc=null, musicFailed=false, musicConnected=false;
+function updateMusicTrack(){
+  if(!musicAudio||musicFailed) return;
+  var file=bossMusic?'boss.mp3':(MUSIC_TRACKS[screenRealm(curScreen)]||'meadowlands.mp3');
+  if(file===musicSrc) return;
+  musicSrc=file;
+  try{ musicAudio.src=MUSIC_BASE+file; var p=musicAudio.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){}
+}
+function startSynthMusic(){
   if(musicTimer||!AC) return;
   musicTimer=setInterval(function(){
     if(!AC||document.hidden) return;
@@ -1497,6 +1559,29 @@ function startMusic(){
     musicStep++;
   },330);
 }
+/* MP3 music player (v35): one looping audio element per realm, routed through musicGain so the Music toggle/volume keep working. Falls back to the synth melodies above if Netlify is unreachable. */
+function startMusic(){
+  if(musicTimer||!AC) return;
+  if(musicFailed){ startSynthMusic(); return; }
+  try{
+    musicAudio=new Audio(); musicAudio.loop=true; musicAudio.preload='auto';
+    if(AC&&musicGain){ try{ AC.createMediaElementSource(musicAudio).connect(musicGain); musicConnected=true; }catch(e){} }
+    if(!musicConnected){ musicFailed=true; startSynthMusic(); return; }
+    musicAudio.addEventListener('error',function(){
+      if(musicFailed) return; musicFailed=true;
+      try{ musicAudio.pause(); }catch(e){}
+      if(musicTimer){ clearInterval(musicTimer); musicTimer=null; }
+      startSynthMusic();
+    });
+    updateMusicTrack();
+    var p=musicAudio.play(); if(p&&p.catch) p.catch(function(){});
+    musicTimer=setInterval(function(){ updateMusicTrack(); },500);
+  }catch(e){
+    musicFailed=true;
+    if(musicTimer){ clearInterval(musicTimer); musicTimer=null; }
+    startSynthMusic();
+  }
+}
 /* ================= SAVE SLOTS ================= */
 var SLOTKEY='fifthrealm_slots_v1';
 function loadSlots(){ try{ var s=JSON.parse(localStorage.getItem(SLOTKEY)); if(Array.isArray(s)&&s.length===5) return s; }catch(e){} return [null,null,null,null,null]; }
@@ -1504,7 +1589,7 @@ function storeSlots(s){ try{ localStorage.setItem(SLOTKEY,JSON.stringify(s)); }c
 function newState(slot,heroIdx,gender,diff){
   return { slot:slot, hero:heroIdx, gender:gender, diff:diff, screen:'village', x:480, y:520,
     hp:6, maxEmbers:3, coins:0, herbs:0, weapon:false, potions:0, weaponTier:0, armorTier:0, bagSize:12, quest:'none', keys:[], grakDown:false, grakMet:false,
-    pelts:0, axe:'none', thornMet:false, thornDown:false, mazeDone:false, water:'none', relic:'none', colossusMet:false, colossusDown:false,
+    pelts:0, peltsSold:false, axe:'none', thornMet:false, thornDown:false, mazeDone:false, water:'none', relic:'none', colossusMet:false, colossusDown:false,
     pack:'none', crystals:'none', crystalCount:0, crystalsTaken:{}, wraithMet:false, wraithDown:false,
     lantern:'none', lights:'none', lightCount:0, lightsTaken:{}, medicine:'none', sunkenRelic:false, masterMade:false,
     visited:{village:true}, herbsTaken:{}, enemiesDown:{}, millChest:false, girlChest:false, girlChests:0,
@@ -1542,7 +1627,7 @@ function persist(){
   if(G.lightsTaken===undefined) G.lightsTaken={};
   if(G.medicine===undefined) G.medicine='none';
   if(G.sunkenRelic===undefined) G.sunkenRelic=false;
-  if(G.pelts===undefined) G.pelts=0;
+  if(G.pelts===undefined) G.pelts=0; if(G.peltsSold===undefined) G.peltsSold=false;
   if(G.axe===undefined) G.axe='none';
   if(G.thornMet===undefined) G.thornMet=false;
   if(G.thornDown===undefined) G.thornDown=false;
@@ -1605,7 +1690,7 @@ function renderSlots(){
 }
 function slotClicked(i){
   var s=loadSlots()[i];
-  if(s){ G=s; if(!G.keys) G.keys=[]; if(G.grakDown===undefined) G.grakDown=false; if(G.grakMet===undefined) G.grakMet=false; if(G.pelts===undefined) G.pelts=0; if(G.axe===undefined) G.axe='none'; if(G.thornMet===undefined) G.thornMet=false; if(G.thornDown===undefined) G.thornDown=false; if(G.mazeDone===undefined) G.mazeDone=false; if(G.water===undefined) G.water='none'; if(G.relic===undefined) G.relic='none'; if(G.colossusMet===undefined) G.colossusMet=false; if(G.colossusDown===undefined) G.colossusDown=false; enterGame(false); }
+  if(s){ G=s; if(!G.keys) G.keys=[]; if(G.grakDown===undefined) G.grakDown=false; if(G.grakMet===undefined) G.grakMet=false; if(G.pelts===undefined) G.pelts=0; if(G.peltsSold===undefined) G.peltsSold=false; if(G.axe===undefined) G.axe='none'; if(G.thornMet===undefined) G.thornMet=false; if(G.thornDown===undefined) G.thornDown=false; if(G.mazeDone===undefined) G.mazeDone=false; if(G.water===undefined) G.water='none'; if(G.relic===undefined) G.relic='none'; if(G.colossusMet===undefined) G.colossusMet=false; if(G.colossusDown===undefined) G.colossusDown=false; enterGame(false); }
   else openSetup(i);
 }
 function openSetup(i){
@@ -2589,7 +2674,7 @@ function buildScreen(id){
     for(var mub2=0;mub2<16;mub2++) rand(); /* keep rand() use identical (was 8 mushroom calls) */
     borderTrees(64,true);
   } else if(sc.type==='shrine'){
-    drawArtBottom(g,'shrine',480,297,120); solids.push({x:428,y:168,w:104,h:96});
+    drawArtBottom(g,'shrine',480,297,160); solids.push({x:408,y:54,w:144,h:210});
     g.fillStyle='#e8e2d2'; g.font='15px Georgia'; g.textAlign='center'; g.fillText('~ SHRINE OF THE EMBER ~',480,322);
     [[330,240],[630,240],[360,300],[600,300]].forEach(function(p,i){ drawArtCFlip(g,'standing_stone',p[0],p[1]-12,22,i%2); });
     for(var t=0;t<8;t++) drawArtBottom(g,t%2?'tree_pine':'tree_oak',80+t*110,76,64);
@@ -2617,68 +2702,8 @@ function buildScreen(id){
   } else if(sc.type==='west'){
     for(var t4=0;t4<16;t4++){ var tx=50+rand()*300, ty=60+rand()*520, ts=1+rand()*.5;
       drawArtBottom(g,t4%2?'tree_pine':'tree_oak',tx,ty+16,Math.round(64*ts)); }
-    /* cave entrance: a dark arched opening set into a low piled-rock face,
-       not a hole in the ground — rocks, mouth, depth, stone lip */
-    function rockLump(cx,cy,rx,ry,rot,fill,hi){
-      var rr=[1,0.86,0.94,0.78,0.9,0.82,0.96];
-      g.fillStyle=fill; g.beginPath();
-      for(var ri=0;ri<=6;ri++){ var ra=rot+ri*Math.PI/3.4;
-        var px2=cx+Math.cos(ra)*rx*rr[ri%7], py2=cy+Math.sin(ra)*ry*rr[ri%7];
-        if(ri===0) g.moveTo(px2,py2); else g.lineTo(px2,py2); }
-      g.closePath(); g.fill();
-      g.strokeStyle='rgba(0,0,0,.35)'; g.lineWidth=1.5; g.stroke();
-      if(hi){ g.fillStyle='rgba(255,244,214,.16)'; g.beginPath();
-        g.ellipse(cx-rx*0.15,cy-ry*0.45,rx*0.5,ry*0.28,-0.3,0,7); g.fill(); }
-    }
-    rockLump(112,288,42,30,0.2,'#4a4238',true);
-    rockLump(170,284,44,32,0.9,'#3f362c',true);
-    rockLump(140,300,52,32,0.5,'#5b5148',true);
-    rockLump(98,334,34,34,0.1,'#6e655a',true);
-    rockLump(188,338,40,38,0.7,'#5b5148',true);
-    rockLump(116,368,46,30,0.4,'#7d7264',true);
-    rockLump(164,370,48,30,1.1,'#6e655a',true);
-    rockLump(140,388,38,20,0.6,'#8a7f6e',false);
-    /* the mouth: arched opening, darkest at the back */
-    var cgrad=g.createRadialGradient(140,352,6,140,340,58);
-    cgrad.addColorStop(0,'#050302'); cgrad.addColorStop(0.65,'#1a120a'); cgrad.addColorStop(1,'#241a10');
-    g.fillStyle=cgrad; g.beginPath();
-    g.moveTo(108,382); g.lineTo(108,328);
-    g.quadraticCurveTo(108,298,140,298); g.quadraticCurveTo(172,298,172,328);
-    g.lineTo(172,382); g.closePath(); g.fill();
-    /* shadow pooling at the back of the cave */
-    g.fillStyle='rgba(0,0,0,.45)'; g.beginPath();
-    g.ellipse(140,316,24,13,0,0,7); g.fill();
-    /* faint daylight spilling onto the cave floor just inside the mouth */
-    var cfloor=g.createRadialGradient(140,378,2,140,378,26);
-    cfloor.addColorStop(0,'rgba(150,110,60,.22)'); cfloor.addColorStop(1,'rgba(150,110,60,0)');
-    g.fillStyle=cfloor; g.beginPath(); g.ellipse(140,378,26,10,0,0,7); g.fill();
-    /* worn stone threshold step at the mouth */
-    g.fillStyle='#8a7f6e'; g.beginPath();
-    g.moveTo(108,382); g.lineTo(172,382); g.lineTo(166,390); g.lineTo(114,390); g.closePath(); g.fill();
-    g.fillStyle='rgba(255,244,214,.25)'; g.fillRect(110,382,60,2);
-    /* worn stone lip along the bottom of the mouth */
-    g.strokeStyle='rgba(220,200,160,.5)'; g.lineWidth=3; g.beginPath();
-    g.moveTo(114,380); g.quadraticCurveTo(140,386,166,380); g.stroke();
-    /* angular rim stones around the mouth */
-    var rimStones=[[108,312,9],[172,308,9],[100,348,8],[180,352,8],[124,296,7],[156,294,7]];
-    for(var rsi=0;rsi<rimStones.length;rsi++){ var rs=rimStones[rsi];
-      g.fillStyle='#6e655a'; g.beginPath();
-      g.moveTo(rs[0]-rs[2],rs[1]+rs[2]*0.5); g.lineTo(rs[0]-rs[2]*0.4,rs[1]-rs[2]);
-      g.lineTo(rs[0]+rs[2]*0.7,rs[1]-rs[2]*0.6); g.lineTo(rs[0]+rs[2],rs[1]+rs[2]*0.4);
-      g.closePath(); g.fill();
-      g.fillStyle='rgba(255,244,214,.22)'; g.beginPath();
-      g.moveTo(rs[0]-rs[2]*0.4,rs[1]-rs[2]); g.lineTo(rs[0]+rs[2]*0.7,rs[1]-rs[2]*0.6);
-      g.lineTo(rs[0]+rs[2]*0.2,rs[1]-rs[2]*0.2); g.closePath(); g.fill(); }
-    /* grass tufts + pebbles at the base so the rock sits in the meadow */
-    g.strokeStyle='#4d7a33'; g.lineWidth=2;
-    var tufts=[[78,402],[204,400],[96,412],[184,410],[140,414]];
-    for(var tfi=0;tfi<tufts.length;tfi++){ var tf=tufts[tfi];
-      g.beginPath(); g.moveTo(tf[0]-5,tf[1]); g.lineTo(tf[0]-7,tf[1]-9);
-      g.moveTo(tf[0],tf[1]); g.lineTo(tf[0],tf[1]-11);
-      g.moveTo(tf[0]+5,tf[1]); g.lineTo(tf[0]+7,tf[1]-9); g.stroke(); }
-    g.fillStyle='#8a8578';
-    var pebs=[[82,388,4],[198,382,5],[112,406,3],[170,404,4]];
-    for(var pbi=0;pbi<pebs.length;pbi++){ g.beginPath(); g.arc(pebs[pbi][0],pebs[pbi][1],pebs[pbi][2],0,7); g.fill(); }
+    /* cave entrance: real cave art now (west_cave sprite), same footprint */
+    drawArtCenter(g,'west_cave',140,332,130);
     /* the rock face is solid — the hero walks around it, not through it.
        (The Ember charm at 55,300 stays clear: the solid starts at x=76.) */
     solids.push({x:76,y:266,w:132,h:132});
@@ -2757,7 +2782,7 @@ function buildScreen(id){
     if(id==='doasis'){ g.fillStyle='#4f9a8a'; g.beginPath(); g.ellipse(480,330,150,70,0,0,7); g.fill(); g.fillStyle='#6fb5a8'; g.beginPath(); g.ellipse(480,330,120,52,0,0,7); g.fill(); }
     if(id==='dwell'){ g.fillStyle='#8a7a5e'; g.fillRect(450,280,60,50); g.fillStyle='#3a2f22'; g.fillRect(462,292,36,26); }
     if(id==='dbridge'){ g.fillStyle='#8a7a5e'; g.fillRect(200,300,560,40); g.fillStyle='#d9b96a'; g.fillRect(440,300,80,40); }
-    if(id==='dshrine'){ drawArtBottom(g,'shrine',480,297,120); solids.push({x:428,y:168,w:104,h:96}); g.fillStyle='#e8e2d2'; g.font='15px Georgia'; g.textAlign='center'; g.fillText('~ SHRINE OF THE EMBER ~',480,322); [[330,240],[630,240],[360,300],[600,300]].forEach(function(p,i){ drawArtCFlip(g,'standing_stone',p[0],p[1]-12,22,i%2); }); }
+    if(id==='dshrine'){ drawArtBottom(g,'shrine',480,297,160); solids.push({x:408,y:54,w:144,h:210}); g.fillStyle='#e8e2d2'; g.font='15px Georgia'; g.textAlign='center'; g.fillText('~ SHRINE OF THE EMBER ~',480,322); [[330,240],[630,240],[360,300],[600,300]].forEach(function(p,i){ drawArtCFlip(g,'standing_stone',p[0],p[1]-12,22,i%2); }); }
   } else if(sc.type==='snow'){
     /* Whitepeak: snow-dusted pines and bushes, pale drifts, open middle */
     for(var t5=0;t5<9;t5++){ var bx=70+rand()*820, by=60+rand()*120; drawArtBottom(g,'tree_pine_snow',bx,by+16,72); }
@@ -2769,7 +2794,7 @@ function buildScreen(id){
     g.fillStyle='rgba(255,255,255,.10)';
     for(var du=0;du<6;du++){ g.beginPath(); g.ellipse(140+rand()*680,120+rand()*400,90+rand()*60,18+rand()*10,0,0,7); g.fill(); }
     if(id==='wlake'){ g.fillStyle='#7fb2d8'; g.beginPath(); g.ellipse(480,330,150,70,0,0,7); g.fill(); g.fillStyle='#a8cfe8'; g.beginPath(); g.ellipse(480,330,120,52,0,0,7); g.fill(); g.fillStyle='rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(480,318,70,18,0,0,7); g.fill(); }
-    if(id==='wshrine'){ drawArtBottom(g,'shrine',480,297,120); solids.push({x:428,y:168,w:104,h:96}); g.fillStyle='#e8e2d2'; g.font='15px Georgia'; g.textAlign='center'; g.fillText('~ SHRINE OF THE EMBER ~',480,322); [[330,240],[630,240],[360,300],[600,300]].forEach(function(p,i){ drawArtCFlip(g,'standing_stone',p[0],p[1]-12,22,i%2); }); }
+    if(id==='wshrine'){ drawArtBottom(g,'shrine',480,297,160); solids.push({x:408,y:54,w:144,h:210}); g.fillStyle='#e8e2d2'; g.font='15px Georgia'; g.textAlign='center'; g.fillText('~ SHRINE OF THE EMBER ~',480,322); [[330,240],[630,240],[360,300],[600,300]].forEach(function(p,i){ drawArtCFlip(g,'standing_stone',p[0],p[1]-12,22,i%2); }); }
   } else if(sc.type==='swamp'){
     /* Mistmire: dead swamp trees and dark reeds, black water pools, drifting fireflies, open middle */
     for(var t5=0;t5<9;t5++){ var bx=70+rand()*820, by=60+rand()*120; drawArtBottom(g,'tree_swamp',bx,by+16,72); }
@@ -2785,7 +2810,7 @@ function buildScreen(id){
     for(var ff=0;ff<10;ff++){ var fx=80+rand()*800, fy=100+rand()*420, fa=.35+Math.sin(Date.now()/400+ff*1.7)*.3;
       g.fillStyle='rgba(140,255,170,'+fa+')'; g.beginPath(); g.arc(fx,fy,3.5,0,7); g.fill();
       g.fillStyle='rgba(140,255,170,'+(fa*.25)+')'; g.beginPath(); g.arc(fx,fy,9,0,7); g.fill(); }
-    if(id==='mshrine'){ drawArtBottom(g,'shrine',480,297,120); solids.push({x:428,y:168,w:104,h:96}); g.fillStyle='#d8e2c8'; g.font='15px Georgia'; g.textAlign='center'; g.fillText('~ SHRINE OF THE EMBER ~',480,322); [[330,240],[630,240],[360,300],[600,300]].forEach(function(p,i){ drawArtCFlip(g,'standing_stone',p[0],p[1]-12,22,i%2); }); }
+    if(id==='mshrine'){ drawArtBottom(g,'shrine',480,297,160); solids.push({x:408,y:54,w:144,h:210}); g.fillStyle='#d8e2c8'; g.font='15px Georgia'; g.textAlign='center'; g.fillText('~ SHRINE OF THE EMBER ~',480,322); [[330,240],[630,240],[360,300],[600,300]].forEach(function(p,i){ drawArtCFlip(g,'standing_stone',p[0],p[1]-12,22,i%2); }); }
     if(id==='msunk'){ /* Sunken Shrine: a weathered standing stone, tilted, half in the black water */
       g.fillStyle='rgba(18,38,36,.6)'; g.beginPath(); g.ellipse(480,330,120,50,0,0,7); g.fill();
       g.save(); g.translate(480,330); g.rotate(0.12);
@@ -2892,7 +2917,7 @@ function buildScreen(id){
       drawArtCenter(g,'machine_gardens',480,280,520,1);
       g.fillStyle='#c8d2e0'; g.font='15px Georgia'; g.textAlign='center'; g.fillText('~ MACHINE GARDENS ~',480,580); }
     else if(id==='rshrine'){
-      drawArtBottom(g,'shrine',480,297,120); solids.push({x:428,y:168,w:104,h:96});
+      drawArtBottom(g,'shrine',480,297,160); solids.push({x:408,y:54,w:144,h:210});
       g.fillStyle='#c8d2e0'; g.font='15px Georgia'; g.textAlign='center'; g.fillText('~ SHRINE OF THE EMBER ~',480,322);
       [[330,240],[630,240],[360,300],[600,300]].forEach(function(p,i){ drawArtCFlip(g,'standing_stone',p[0],p[1]-12,22,i%2); }); }
   } else {
@@ -2944,19 +2969,19 @@ function spawnScreen(id){
   spawnKind('wolf',sc.wolves||0,G.diff==='Hard'?4:3,80);
   spawnKind('golem',sc.golems||0,G.diff==='Hard'?5:(G.diff==='Easy'?3:4),40);
   spawnKind('knight',sc.knights||0,G.diff==='Hard'?5:(G.diff==='Easy'?3:4),60);
-  if(id==='den'&&!G.grakDown){
+  if(id==='den'&&!G.grakDown&&!bossLocked('grak')){
     var gs=grakStats();
     enemies.push({x:480,y:170,hp:gs.hp,maxhp:gs.hp,t:0,idx:99,hitT:0,boss:true,bossId:'grak',dmg:gs.dmg,dying:false,dieT:0});
   }
-  if(id==='flair'&&!G.thornDown){
+  if(id==='flair'&&!G.thornDown&&!bossLocked('thornwolf')){
     var ts=thornStats();
     enemies.push({x:480,y:170,hp:ts.hp,maxhp:ts.hp,t:0,idx:99,hitT:0,boss:true,bossId:'thornwolf',dmg:ts.dmg,dying:false,dieT:0});
   }
-  if(id==='darena'&&!G.colossusDown){
+  if(id==='darena'&&!G.colossusDown&&!bossLocked('colossus')){
     var cs=colossusStats();
     enemies.push({x:480,y:220,hp:cs.hp,maxhp:cs.hp,t:0,idx:99,hitT:0,boss:true,bossId:'colossus',dmg:cs.dmg,dying:false,dieT:0});
   }
-  if(id==='wpeak'&&!G.wraithDown){
+  if(id==='wpeak'&&!G.wraithDown&&!bossLocked('wraith')){
     var ws=wraithStats();
     enemies.push({x:480,y:220,hp:ws.hp,maxhp:ws.hp,t:0,idx:99,hitT:0,boss:true,bossId:'wraith',dmg:ws.dmg,dying:false,dieT:0});
   }
@@ -2983,17 +3008,20 @@ function enterScreen(id,fromDir){
   curScreen=id; G.screen=id; G.visited[id]=true;
   spawnScreen(id);
   if(id==='den'&&G&&!G.grakDown){
-    bossMusic=true;
-    if(!G.grakMet){ G.grakMet=true; persist(); startBossMeeting(); }
+    /* Boss gate (item 17): no meeting, no boss, no boss music while
+       the Meadowlands quests are unfinished — and do NOT set grakMet,
+       so the meeting still plays the first time the gate opens. */
+    if(bossLocked('grak')){ bossMusic=false; toast(bossLockMessage('grak'),6000); }
+    else { bossMusic=true; if(!G.grakMet){ G.grakMet=true; persist(); startBossMeeting(); } }
   } else if(id==='flair'&&G&&!G.thornDown){
-    bossMusic=true;
-    if(!G.thornMet){ G.thornMet=true; persist(); startThornMeeting(); }
+    if(bossLocked('thornwolf')){ bossMusic=false; toast(bossLockMessage('thornwolf'),6000); }
+    else { bossMusic=true; if(!G.thornMet){ G.thornMet=true; persist(); startThornMeeting(); } }
   } else if(id==='darena'&&G&&!G.colossusDown){
-    bossMusic=true;
-    if(!G.colossusMet){ G.colossusMet=true; persist(); startColossusMeeting(); }
+    if(bossLocked('colossus')){ bossMusic=false; toast(bossLockMessage('colossus'),6000); }
+    else { bossMusic=true; if(!G.colossusMet){ G.colossusMet=true; persist(); startColossusMeeting(); } }
   } else if(id==='wpeak'&&G&&!G.wraithDown){
-    bossMusic=true;
-    if(!G.wraithMet){ G.wraithMet=true; persist(); startWraithMeeting(); }
+    if(bossLocked('wraith')){ bossMusic=false; toast(bossLockMessage('wraith'),6000); }
+    else { bossMusic=true; if(!G.wraithMet){ G.wraithMet=true; persist(); startWraithMeeting(); } }
   } else if(id==='rthrone'&&G&&!G.shadowDown){
     bossMusic=true;
     if(!G.shadowMet){ G.shadowMet=true; persist(); startShadowMeeting(); }
@@ -3300,7 +3328,8 @@ function drawEnemy(g,e){
 function drawGoat(g,x,y){
   var flip=goat.dir==='left';
   var phase=(goat.moving&&goat.walkT!==undefined)?(Math.floor(goat.walkT*8)%2):0;
-  if(drawSpriteFig(g,x,y,'goat_'+(phase?'eb':'ea'),48,flip,false)) return;
+  var set=goat.dir==='up'?'n':goat.dir==='down'?'s':'e';
+  if(drawSpriteFig(g,x,y,'goat_'+set+(phase?'b':'a'),48,flip,false)) return;
   g.fillStyle='rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x,y+14,14,5,0,0,7); g.fill();
   g.fillStyle='#f2f2f2'; rr(g,x-16,y-8,32,16,7); g.fill();
   g.fillStyle='#e8e8e8'; g.fillRect(x-13,y+6,5,10); g.fillRect(x+8,y+6,5,10);
@@ -3309,11 +3338,68 @@ function drawGoat(g,x,y){
   g.fillStyle='#1d1d12'; g.beginPath(); g.arc(x+18,y-13,1.6,0,7); g.fill();
   g.fillStyle='#f2f2f2'; g.beginPath(); g.moveTo(x-16,y-6); g.lineTo(x-24,y-2); g.lineTo(x-16,y+2); g.closePath(); g.fill();
 }
+/* Dropped-coin art: the redrawn pixel-art coin (CHARM_IMG.coin) has an opaque
+   black frame, so drops draw it circle-clipped; the flat circle is the fallback. */
+var coinImg=new Image(); coinImg.src=CHARM_IMG.coin;
+/* Realistic chest: shaded wooden body + arched lid, iron bands, brass clasp.
+   Same 34x24 footprint as the old flat chest, so spots and reach stay put. */
+function drawChest(g,x,y){
+  g.fillStyle='rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x,y+13,20,5,0,0,7); g.fill();
+  /* body: dark walnut, lighter toward the top */
+  g.fillStyle='#6b3f1c'; rr(g,x-17,y-11,34,24,3); g.fill();
+  g.fillStyle='#8a5a2b'; rr(g,x-17,y-11,34,7,3); g.fill();
+  /* plank seams */
+  g.strokeStyle='rgba(0,0,0,.35)'; g.lineWidth=1;
+  g.beginPath(); g.moveTo(x-17,y-2); g.lineTo(x+17,y-2); g.moveTo(x-17,y+6); g.lineTo(x+17,y+6); g.stroke();
+  /* arched lid, lighter oak with a top highlight */
+  g.fillStyle='#a5713a'; rr(g,x-17,y-14,34,12,5); g.fill();
+  g.fillStyle='rgba(255,220,150,.35)'; rr(g,x-15,y-13,30,4,2); g.fill();
+  g.strokeStyle='rgba(0,0,0,.3)'; g.beginPath(); g.moveTo(x-17,y-8); g.lineTo(x+17,y-8); g.stroke();
+  /* iron bands */
+  g.fillStyle='#3a3f46'; g.fillRect(x-14,y-14,4,27); g.fillRect(x+10,y-14,4,27);
+  g.fillStyle='rgba(255,255,255,.18)'; g.fillRect(x-14,y-14,1,27); g.fillRect(x+10,y-14,1,27);
+  /* brass clasp + keyhole */
+  g.fillStyle='#ffd97a'; g.fillRect(x-3,y-6,6,8);
+  g.fillStyle='#4a3220'; g.beginPath(); g.arc(x,y-2,1.8,0,7); g.fill(); g.fillRect(x-1,y-2,2,4);
+  /* outline */
+  g.strokeStyle='rgba(20,12,6,.6)'; g.lineWidth=1.5; rr(g,x-17,y-14,34,27,3); g.stroke();
+}
+/* House smoke: the house art (data/scenery.js) has a static wisp baked in,
+   so animated puffs rise from each chimney tip on the live canvas, drifting
+   sideways as they rise and fade. Chimney fractions measured from the art:
+   house_red chimney centre x .722, top y .134; house_blue x .708, top y .094. */
+var CHIMNEY_FRAC={house_red:{fx:.722,fy:.134},house_blue:{fx:.708,fy:.094}};
+var SMOKE_SPOTS={village:[{key:'house_red',cx:165,by:198,w:164},{key:'house_blue',cx:730,by:170,w:178},{key:'house_red',cx:824,by:524,w:182},{key:'house_blue',cx:355,by:564,w:164},{key:'house_blue',cx:185,by:474,w:144}],fedge:[{key:'house_red',cx:110,by:170,w:150}]};
+function houseChimney(key,cx,bottomY,width){
+  var im=sceneryImgs[key]; if(!im||!im.complete||!im.naturalWidth) return null;
+  var f=CHIMNEY_FRAC[key]; if(!f) return null;
+  var w=width, h=w*im.naturalHeight/im.naturalWidth;
+  while(bottomY-h<4&&w>40){ w=Math.floor(w*0.9); h=w*im.naturalHeight/im.naturalWidth; }
+  return {x:cx-w/2+f.fx*w, y:bottomY-h+f.fy*h};
+}
+function drawSmoke(g,screenId){
+  var spots=SMOKE_SPOTS[screenId]; if(!spots) return;
+  var now=Date.now()/1000;
+  spots.forEach(function(s,si){
+    var tip=houseChimney(s.key,s.cx,s.by,s.w); if(!tip) return;
+    for(var i=0;i<3;i++){
+      var ph=((now/7)+si*.37+i/3)%1; /* slow 7s rise, staggered puffs */
+      var px=tip.x+Math.sin(ph*2.6+si*2+i)*7*ph+ph*12;
+      var py=tip.y-ph*48;
+      var r=3.5+ph*8;
+      var a=.34*Math.sin(ph*Math.PI); /* fade in, then out */
+      g.fillStyle='rgba(232,232,232,'+a.toFixed(3)+')';
+      g.beginPath(); g.arc(px,py,r,0,7); g.fill();
+    }
+  });
+}
 function drawWorld(g,screenId,ox,oy,drawDynamics){
   var bg=buildScreen(screenId);
   g.drawImage(bg.canvas,ox,oy);
   if(!drawDynamics) return;
   g.save(); g.translate(ox,oy);
+  /* chimney smoke, drifting up from the houses */
+  drawSmoke(g,screenId);
   /* shrine glow */
   if(isShrine(screenId)){ g.fillStyle='rgba(255,170,60,'+(0.16+Math.sin(Date.now()/400)*0.06)+')'; g.beginPath(); g.arc(480,222,52,0,7); g.fill(); }
   /* the Thorn Maze rune circle, glowing on the maze screen until it is solved */
@@ -3389,7 +3475,18 @@ function drawWorld(g,screenId,ox,oy,drawDynamics){
   /* herbs */
   herbsHere.forEach(function(h){
     g.fillStyle='#4d7a33'; g.beginPath(); g.ellipse(h.x,h.y,13,7,0,0,7); g.fill();
-    g.fillStyle='#f0c93e'; g.beginPath(); g.arc(h.x-5,h.y-3,4.4,0,7); g.arc(h.x+5,h.y-2,4.4,0,7); g.arc(h.x,h.y+3,4.4,0,7); g.fill();
+    /* broad golden leaves fanning up and out from a centre stem */
+    g.strokeStyle='#3f6b2a'; g.lineWidth=1.5; g.beginPath(); g.moveTo(h.x,h.y); g.lineTo(h.x,h.y-10); g.stroke();
+    g.fillStyle='#f0c93e';
+    g.beginPath(); g.ellipse(h.x-8,h.y-6,7,3.2,-2.4,0,7); g.fill();
+    g.beginPath(); g.ellipse(h.x,h.y-10,7,3.2,-1.57,0,7); g.fill();
+    g.beginPath(); g.ellipse(h.x+8,h.y-6,7,3.2,-0.7,0,7); g.fill();
+    g.strokeStyle='#b8860b'; g.lineWidth=1;
+    g.beginPath();
+    g.moveTo(h.x-4,h.y-3); g.lineTo(h.x-13,h.y-10);
+    g.moveTo(h.x,h.y-4); g.lineTo(h.x,h.y-16);
+    g.moveTo(h.x+4,h.y-3); g.lineTo(h.x+13,h.y-10);
+    g.stroke();
     g.fillStyle='rgba(255,230,120,.5)'; g.beginPath(); g.arc(h.x,h.y-12,3,0,7); g.fill();
   });
   /* hidden charm glints (brighter when the Seeker Charm is worn) */
@@ -3406,12 +3503,16 @@ function drawWorld(g,screenId,ox,oy,drawDynamics){
   /* pickups */
   pickups.forEach(function(p){
     if(p.kind==='coin'){
-      g.fillStyle='#f5c542'; g.beginPath(); g.arc(p.x,p.y+Math.sin(Date.now()/300+p.x)*2,7,0,7); g.fill();
-      g.strokeStyle='#8a6d2f'; g.stroke();
+      var cy=p.y+Math.sin(Date.now()/300+p.x)*2;
+      if(coinImg.complete&&coinImg.naturalWidth){
+        g.save(); g.beginPath(); g.arc(p.x,cy,10,0,7); g.clip();
+        g.drawImage(coinImg,p.x-11,cy-11,22,22); g.restore();
+      } else {
+        g.fillStyle='#f5c542'; g.beginPath(); g.arc(p.x,cy,7,0,7); g.fill();
+        g.strokeStyle='#8a6d2f'; g.stroke();
+      }
     } else if(p.kind==='chest'){
-      g.fillStyle='#7a4a22'; rr(g,p.x-17,p.y-11,34,24,3); g.fill();
-      g.fillStyle='#a5713a'; rr(g,p.x-17,p.y-13,34,11,3); g.fill();
-      g.fillStyle='#ffd97a'; g.fillRect(p.x-3,p.y-5,6,7);
+      drawChest(g,p.x,p.y);
     } else if(p.kind==='axe'){
       /* Joren's axe, glowing so the hero can spot it in the dark cave */
       g.fillStyle='rgba(255,200,80,'+(0.3+Math.sin(Date.now()/300)*0.15)+')'; g.beginPath(); g.arc(p.x,p.y,24,0,7); g.fill();
@@ -3437,9 +3538,7 @@ function drawWorld(g,screenId,ox,oy,drawDynamics){
   /* village girl chest */
   if(screenId==='village'&&chestVisible&&G&&G.girlChests<4){
     var cs=girlChestSpot();
-    g.fillStyle='#7a4a22'; rr(g,cs.x-17,cs.y-11,34,24,3); g.fill();
-    g.fillStyle='#a5713a'; rr(g,cs.x-17,cs.y-13,34,11,3); g.fill();
-    g.fillStyle='#ffd97a'; g.fillRect(cs.x-3,cs.y-5,6,7);
+    drawChest(g,cs.x,cs.y);
     g.fillStyle='rgba(255,200,80,'+(0.25+Math.sin(Date.now()/250)*0.15)+')'; g.beginPath(); g.arc(cs.x,cs.y,26,0,7); g.fill();
   }
   /* npcs */
@@ -3504,7 +3603,7 @@ function setDlgSpeaker(sp){
   if(sp==='hero'){
     var h=HEROES[G.hero];
     $('dlgPortrait').src=HERO_PORTRAIT[h.id+'_'+(G.gender==='female'?'female':'male')];
-    $('dlgName').textContent=h.name.toUpperCase();
+    $('dlgName').textContent=h.names[G.gender].toUpperCase();
   } else {
     var d=DLG[dlgNpcId];
     $('dlgPortrait').src=d.img; $('dlgName').textContent=d.name.toUpperCase();
@@ -3698,7 +3797,7 @@ function sellPelts(){
   var n=G.pelts||0;
   if(n<=0) return;
   var pay=n*5;
-  G.pelts=0; G.coins+=pay; persist(); updateHUD();
+  G.pelts=0; G.peltsSold=true; G.coins+=pay; persist(); updateHUD();
   toast('Sable buys '+n+' wolf pelt'+(n>1?'s':'')+' for '+pay+' coins.');
 }
 function openGirlChest(){
@@ -4277,11 +4376,11 @@ function update(dt){
   if(G.goatFollow){
     var gfd=dist(goat.x,goat.y,player.x,player.y);
     if(gfd>56){
-      var gx0=goat.x;
+      var gx0=goat.x, gy0=goat.y;
       moveNpcTo(goat,player.x,player.y,130,dt);
       goat.moving=true; goat.walkT=(goat.walkT||0)+dt;
-      var gdx=goat.x-gx0;
-      if(gdx<-0.5) goat.dir='left'; else if(gdx>0.5) goat.dir='right';
+      var gdx=goat.x-gx0, gdy=goat.y-gy0;
+      if(Math.abs(gdx)>=Math.abs(gdy)){ goat.dir=gdx<0?'left':'right'; } else { goat.dir=gdy<0?'up':'down'; }
     } else goat.moving=false;
   }
   /* Ember Charm: slow health return */
@@ -4585,7 +4684,7 @@ function enterGame(fromCutscene){
   if(G.lightsTaken===undefined) G.lightsTaken={};
   if(G.medicine===undefined) G.medicine='none';
   if(G.sunkenRelic===undefined) G.sunkenRelic=false;
-  if(G.pelts===undefined) G.pelts=0;
+  if(G.pelts===undefined) G.pelts=0; if(G.peltsSold===undefined) G.peltsSold=false;
   if(G.axe===undefined) G.axe='none';
   if(G.thornMet===undefined) G.thornMet=false;
   if(G.thornDown===undefined) G.thornDown=false;
