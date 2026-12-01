@@ -102,7 +102,10 @@
   #coinRow { margin-top:5px; display:flex; align-items:center; gap:6px; font-size:16px; color:#ffe9a8; text-shadow:0 1px 3px #000; }
   .coin-ic { width:15px;height:15px;border-radius:50%; background:radial-gradient(circle at 38% 34%, #fff0b3, #f5c542 55%, #b8860b); border:1px solid #8a6d2f; display:inline-block; }
   #keyRow { margin-top:3px; font-size:14px; color:#cfd9ee; text-shadow:0 1px 3px #000; min-height:18px;}
-  #questRow { margin-top:3px; font-size:13px; color:#ffe9a8; text-shadow:0 1px 3px #000; }
+  /* v39: quest list is a vertical panel down the left side, one quest per line */
+  #questRow { margin-top:3px; font-size:13px; color:#ffe9a8; text-shadow:0 1px 3px #000; max-width:230px; }
+  #questRow .qTitle { color:#ffd97a; font-weight:700; letter-spacing:.08em; font-size:12px; margin-bottom:2px; }
+  #questRow .qItem { display:block; margin-bottom:2px; line-height:1.35; }
   #minimap { position:absolute; top:10px; right:12px; z-index:20; background:rgba(8,12,24,.75); border:1px solid #4a6394; border-radius:6px; padding:4px; pointer-events:none;}
   #screenFlash { position:absolute; top:16%; left:0; right:0; text-align:center; z-index:22; pointer-events:none; opacity:0; transition:opacity .4s; }
   #screenFlash .nm { font-size:clamp(26px,5vw,42px); color:#fff7dd; letter-spacing:.12em; text-shadow:0 2px 14px rgba(0,0,0,.8), 0 0 30px rgba(255,170,60,.4); }
@@ -174,8 +177,10 @@
   #topBtns button { width:48px; height:48px; border-radius:50%; background:rgba(20,30,55,.65); border:1px solid rgba(159,178,216,.6); color:#f2e8c9; font-size:10px; min-height:48px;}
   /* Controls button: on desktop layouts only it shows, so the keys are always one tap away during play */
   body:not(.phone) #topBtns { display:flex; }
-  body:not(.phone) #topBtns button:not(#tbControls) { display:none; }
+  body:not(.phone) #topBtns button:not(#tbControls):not(#tbPause2) { display:none; }
   #topBtns #tbControls { width:auto; min-width:48px; padding:0 12px; border-radius:24px; font-size:11px; letter-spacing:.06em; }
+  /* v39: second PAUSE button under the controls listing */
+  #topBtns #tbPause2 { width:auto; min-width:48px; padding:0 12px; border-radius:24px; font-size:11px; letter-spacing:.06em; }
   /* brief controls reference, always visible under the CONTROLS button */
   #ctrlHelp { pointer-events:none; text-align:right; font-size:10px; line-height:1.55; color:#f2e8c9; background:rgba(20,30,55,.55); border:1px solid rgba(159,178,216,.35); border-radius:8px; padding:5px 8px; max-width:190px; }
   #ctrlHelp b { color:#ffd97a; font-weight:600; }
@@ -262,6 +267,7 @@
         <button id="tbBag">BAG</button>
         <button id="tbControls">CONTROLS</button>
         <div id="ctrlHelp">Move <b>WASD</b>/arrows &middot; Talk <b>E</b><br>Attack <b>Space</b>/<b>J</b> &middot; 2nd weapon <b>K</b><br>Pause <b>Esc</b>/<b>P</b> &middot; Bag <b>I</b> &middot; Map <b>M</b></div>
+        <button id="tbPause2">PAUSE</button>
       </div>
       <div id="touchUI">
         <div id="stick"><div id="stickKnob"></div></div>
@@ -966,6 +972,66 @@ function millrace(g){
   });
 }
 
+/* One Black Water pool from a cluster of overlapping pool ellipses: a single
+   irregular organic outline (the wobbly union of the ellipses), muddy bank rim
+   following that outline, murky gradient, ripple arcs, mist wisps, reflection
+   smudge, sheen. Natural swamp pools are not perfect ellipses. */
+function drawBlackPool(g, cl){
+  var i, j, cx=0, cy=0, wsum=0, avgRx=0, avgRy=0;
+  for(i=0;i<cl.length;i++){ var a=cl[i].rx*cl[i].ry; cx+=cl[i].x*a; cy+=cl[i].y*a; wsum+=a; avgRx+=cl[i].rx; avgRy+=cl[i].ry; }
+  cx/=wsum; cy/=wsum; avgRx/=cl.length; avgRy/=cl.length;
+  var N=48, pts=[], prevR=0;
+  for(j=0;j<N;j++){ var th=j/N*Math.PI*2, ux=Math.cos(th), uy=Math.sin(th), best=0;
+    for(i=0;i<cl.length;i++){ var p=cl[i], dx=cx-p.x, dy=cy-p.y;
+      var A=(ux*ux)/(p.rx*p.rx)+(uy*uy)/(p.ry*p.ry);
+      var B=2*(dx*ux/(p.rx*p.rx)+dy*uy/(p.ry*p.ry));
+      var C=(dx*dx)/(p.rx*p.rx)+(dy*dy)/(p.ry*p.ry)-1;
+      var disc=B*B-4*A*C; if(disc<0) continue;
+      var r=(-B+Math.sqrt(disc))/(2*A); if(r>best) best=r; }
+    if(best===0) best=prevR||avgRx;
+    prevR=best;
+    var wob=1+0.05*Math.sin(th*3+cx*0.013+cy*0.017)+0.03*Math.sin(th*7+cy*0.011);
+    pts.push([cx+ux*best*wob, cy+uy*best*wob]); }
+  function poolPath(scale){ g.beginPath();
+    var x0=(pts[0][0]-cx)*scale+cx, y0=(pts[0][1]-cy)*scale+cy;
+    var xl=(pts[N-1][0]-cx)*scale+cx, yl=(pts[N-1][1]-cy)*scale+cy;
+    g.moveTo((x0+xl)/2,(y0+yl)/2);
+    for(var k=0;k<N;k++){ var xk=(pts[k][0]-cx)*scale+cx, yk=(pts[k][1]-cy)*scale+cy;
+      var xn=(pts[(k+1)%N][0]-cx)*scale+cx, yn=(pts[(k+1)%N][1]-cy)*scale+cy;
+      g.quadraticCurveTo(xk,yk,(xk+xn)/2,(yk+yn)/2); }
+    g.closePath(); }
+  /* muddy bank rim following the irregular outline */
+  g.strokeStyle='rgba(74,60,38,.5)'; g.lineWidth=16; poolPath(1.05); g.stroke();
+  g.strokeStyle='rgba(96,80,50,.35)'; g.lineWidth=8; poolPath(1.02); g.stroke();
+  /* murky water: radial gradient centred on the cluster */
+  var maxR=0;
+  for(i=0;i<cl.length;i++){ var d=Math.sqrt((cl[i].x-cx)*(cl[i].x-cx)+(cl[i].y-cy)*(cl[i].y-cy))+Math.max(cl[i].rx,cl[i].ry); if(d>maxR) maxR=d; }
+  var pg=g.createRadialGradient(cx,cy,maxR*0.1,cx,cy,maxR);
+  pg.addColorStop(0,'#0a1a17'); pg.addColorStop(0.6,'#122e28'); pg.addColorStop(1,'#2e5245');
+  g.fillStyle=pg; poolPath(1); g.fill();
+  /* faint ripple arcs, mist wisps, reflection smudge, sheen — pool-sized,
+     placed around the cluster centre */
+  var ex=avgRx, ey=avgRy;
+  g.strokeStyle='rgba(190,225,205,.20)'; g.lineWidth=1.5;
+  g.beginPath(); g.ellipse(cx-ex*0.25,cy,ex*0.45,ey*0.45,0,0.15,2.6); g.stroke();
+  g.beginPath(); g.ellipse(cx+ex*0.2,cy+ey*0.15,ex*0.55,ey*0.5,0,3.4,5.9); g.stroke();
+  g.strokeStyle='rgba(190,225,205,.12)'; g.lineWidth=1;
+  g.beginPath(); g.ellipse(cx+ex*0.1,cy-ey*0.2,ex*0.3,ey*0.3,0,0.4,2.4); g.stroke();
+  g.fillStyle='rgba(200,220,210,.10)'; g.beginPath(); g.ellipse(cx-ex*0.3,cy-ey*0.25,ex*0.4,ey*0.28,0,0,7); g.fill();
+  g.fillStyle='rgba(200,220,210,.07)'; g.beginPath(); g.ellipse(cx+ex*0.35,cy+ey*0.2,ex*0.35,ey*0.25,0,0,7); g.fill();
+  g.fillStyle='rgba(10,32,26,.35)'; g.beginPath(); g.ellipse(cx-ex*0.35,cy-ey*0.3,ex*0.12,ey*0.45,0,0,7); g.fill();
+  g.fillStyle='rgba(10,32,26,.28)'; g.beginPath(); g.ellipse(cx+ex*0.3,cy-ey*0.25,ex*0.1,ey*0.4,0,0,7); g.fill();
+  g.fillStyle='rgba(210,235,220,.08)'; g.beginPath(); g.ellipse(cx-ex*0.4,cy-ey*0.4,ex*0.35,ey*0.3,0,0,7); g.fill();
+  /* a second ripple pair toward the far end of a merged pool, so the whole
+     body reads as water, not one textured spot in the middle */
+  if(cl.length>1){ var fp=cl[0], fd=-1;
+    for(i=0;i<cl.length;i++){ var dd=(cl[i].x-cx)*(cl[i].x-cx)+(cl[i].y-cy)*(cl[i].y-cy); if(dd>fd){ fd=dd; fp=cl[i]; } }
+    var rx2=(cx+fp.x)/2, ry2=(cy+fp.y)/2;
+    g.strokeStyle='rgba(190,225,205,.16)'; g.lineWidth=1.5;
+    g.beginPath(); g.ellipse(rx2-ex*0.2,ry2,ex*0.4,ey*0.4,0,0.3,2.8); g.stroke();
+    g.beginPath(); g.ellipse(rx2+ex*0.25,ry2+ey*0.1,ex*0.45,ey*0.45,0,3.6,5.7); g.stroke(); }
+}
+
 function spriteReady(k){ var im=spriteImgs[k]; return !!(im&&im.complete&&im.naturalWidth); }
 /* Draw a cut-out sprite figure with a ground shadow; returns false if the image is not ready yet. */
 function drawSpriteFig(g,x,y,key,h,flip,flash){
@@ -1398,6 +1464,7 @@ function audioInit(){
     sfxGain=AC.createGain(); sfxGain.gain.value=SETTINGS.sfx?SETTINGS.sfxVol:0; sfxGain.connect(AC.destination);
   }catch(e){}
   startMusic(); /* music plays directly (no AudioContext) so it sounds even if the AudioContext stays suspended */
+  startAmbient(); /* realm ambience, same direct-playback pattern */
 }
 function tone(freq,t0,dur,type,vol,dest,slideTo){
   if(!AC) return;
@@ -1421,12 +1488,49 @@ function noiseBurst(t0,dur,vol,fFrom,fTo){
   src.connect(f); f.connect(g); g.connect(sfxGain); src.start(t0); src.stop(t0+dur+.02);
   }catch(e){ /* broken audio must never freeze the game */ }
 }
+/* Realistic weapon SFX (v39): recorded-style clips hosted on Netlify, played
+   directly like the voice clips/music. Falls back to the synth versions if
+   the files are unreachable (sfxFilesFailed) or playback is blocked, so the
+   game never goes silent. */
+var SFX_BASE='https://remnant-sfx.netlify.app/sfx/';
+var sfxFilesFailed=false;
+function playSfxFile(name, fallback){
+  if(!SETTINGS.sfx) return;
+  if(sfxFilesFailed){ if(fallback) fallback(); return; }
+  var fbDone=false;
+  function fb(){ if(fbDone) return; fbDone=true; if(fallback) fallback(); }
+  try{
+    var a=new Audio(SFX_BASE+name+'.mp3');
+    a.volume=SETTINGS.sfxVol;
+    a.addEventListener('error',function(){ sfxFilesFailed=true; fb(); });
+    var p=a.play();
+    if(p&&p.catch) p.catch(function(){ fb(); });
+  }catch(e){ fb(); }
+}
+/* Melee weapon kind for the current hero: sword (swordsman/bow/guardian),
+   spear (spear wanderer), staff (mage). */
+function heroMeleeKind(){
+  var h=HEROES[G.hero].id;
+  if(h==='spear') return 'spear';
+  if(h==='mage') return 'staff';
+  return 'sword';
+}
 var SFX={
   select:function(){ if(AC) tone(660,AC.currentTime,.09,'sine',.15); },
-  swing:function(){ if(AC){ var t=AC.currentTime; tone(660,t,.09,'sine',.15); } },
-  shoot:function(){ if(AC){ var t=AC.currentTime; tone(1200,t,.08,'sine',.14,null,500); noiseBurst(t,.06,.12,3000,800);} },
-  hit:function(){ if(AC){ tone(160,AC.currentTime,.12,'square',.18); noiseBurst(AC.currentTime,.08,.15,900,200);} },
-  hurt:function(){ if(AC) tone(220,AC.currentTime,.2,'sawtooth',.12,null,110); },
+  swing:function(){ var k=heroMeleeKind();
+    playSfxFile(k==='spear'?'spear-thrust':(k==='staff'?'staff-zap':'sword-swing'),
+      function(){ if(AC){ var t=AC.currentTime; tone(660,t,.09,'sine',.15); } }); },
+  shoot:function(){ var sa=sidearmOf(), pr=sa?sa.proj:'arrow';
+    playSfxFile(pr==='javelin'?'spear-thrust':(pr==='axe'?'sword-swing':'arrow-shoot'),
+      function(){ if(AC){ var t=AC.currentTime; tone(1200,t,.08,'sine',.14,null,500); noiseBurst(t,.06,.12,3000,800);} }); },
+  hit:function(kind){ var f;
+    if(kind==='arrow') f='arrow-hit';
+    else if(kind==='javelin') f='spear-thrust';
+    else if(kind==='axe') f='sword-hit';
+    else { var k=heroMeleeKind(); f=k==='spear'?'spear-thrust':(k==='staff'?'staff-zap':'sword-hit'); }
+    playSfxFile(f, function(){ if(AC){ tone(160,AC.currentTime,.12,'square',.18); noiseBurst(AC.currentTime,.08,.15,900,200);} }); },
+  hurt:function(){ playSfxFile('player-hurt',
+    function(){ if(AC) tone(220,AC.currentTime,.2,'sawtooth',.12,null,110); }); },
   coin:function(){ if(AC){ var t=AC.currentTime; tone(988,t,.08,'sine',.16); tone(1319,t+.07,.16,'sine',.16);} },
   chest:function(){ if(AC){ var t=AC.currentTime;
     /* wooden creak as the lid lifts: low groaning slide + hinge rub, then the chime */
@@ -1434,11 +1538,73 @@ var SFX={
     noiseBurst(t,.5,.14,520,150);
     [523,659,784].forEach(function(f,i){ tone(f,t+.38+i*.09,.18,'triangle',.16); }); } },
   shrine:function(){ if(AC){ var t=AC.currentTime; [392,523,659,784].forEach(function(f,i){ tone(f,t+i*.13,.5,'sine',.14); }); } },
-  defeat:function(){ if(AC){ var t=AC.currentTime; tone(520,t,.3,'triangle',.15,null,180); tone(880,t+.05,.2,'sine',.06,null,1400);} },
+  defeat:function(){ playSfxFile('enemy-defeat',
+    function(){ if(AC){ var t=AC.currentTime; tone(520,t,.3,'triangle',.15,null,180); tone(880,t+.05,.2,'sine',.06,null,1400);} }); },
   fanfare:function(){ if(AC){ var t=AC.currentTime; [523,659,784,1047].forEach(function(f,i){ tone(f,t+i*.12,.4,'triangle',.16); }); } },
   gameover:function(){ if(AC){ var t=AC.currentTime; [392,330,262,196].forEach(function(f,i){ tone(f,t+i*.3,.5,'sine',.14); }); } },
   roar:function(){ if(AC){ var t=AC.currentTime; tone(90,t,.7,'sawtooth',.2,null,45); noiseBurst(t,.5,.2,500,120); } }
 };
+/* Ambient realm sounds (v39): one quiet looping bed per realm, hosted with
+   the weapon SFX on Netlify, played directly like music/voice clips.
+   Follows screenRealm(curScreen) — crossfades when the realm changes.
+   Level sits well under the music (0.22 x sfxVol); ducks to a quarter while
+   a voice line plays. Tied to the SFX mute/volume, not the music ones.
+   If the files are unreachable, ambientFailed stops retries silently. */
+var AMBIENT_TRACKS={meadow:'ambient-meadow.mp3',thornwood:'ambient-thornwood.mp3',dustfall:'ambient-dustfall.mp3',whitepeak:'ambient-whitepeak.mp3',mistmire:'ambient-mistmire.mp3',remnant:'ambient-remnant.mp3'};
+var ambientAudio=null, ambientSrc='', ambientFailed=false, ambientFade=null, ambientTimer=null;
+function ambientTargetVol(){
+  if(!SETTINGS.sfx) return 0;
+  var v=SETTINGS.sfxVol*0.22;
+  if(voiceAudio&&!voiceAudio.paused) v*=0.25; /* duck under voice lines */
+  return v;
+}
+function ambientFadeTo(target, dur, done){
+  if(ambientFade){ clearInterval(ambientFade); ambientFade=null; }
+  if(!ambientAudio) return;
+  var from=ambientAudio.volume, steps=Math.max(1,Math.round(dur/50)), i=0;
+  ambientFade=setInterval(function(){
+    i++;
+    try{ ambientAudio.volume=from+(target-from)*(i/steps); }catch(e){}
+    if(i>=steps){ clearInterval(ambientFade); ambientFade=null; if(done) done(); }
+  },50);
+}
+function updateAmbient(){
+  if(ambientFailed) return;
+  var file=AMBIENT_TRACKS[screenRealm(curScreen)]||'ambient-meadow.mp3';
+  if(!ambientAudio){
+    try{
+      ambientAudio=new Audio();
+      ambientAudio.loop=true; ambientAudio.preload='auto'; ambientAudio.volume=0;
+      ambientAudio.addEventListener('error',function(){ ambientFailed=true; try{ ambientAudio.pause(); }catch(e){} });
+      ambientSrc=file;
+      ambientAudio.src=SFX_BASE+file;
+      var p=ambientAudio.play(); if(p&&p.catch) p.catch(function(){});
+      ambientFadeTo(ambientTargetVol(),1500);
+    }catch(e){ ambientFailed=true; }
+    return;
+  }
+  if(file!==ambientSrc){
+    ambientSrc=file;
+    ambientFadeTo(0,700,function(){
+      try{
+        ambientAudio.src=SFX_BASE+file;
+        var p2=ambientAudio.play(); if(p2&&p2.catch) p2.catch(function(){});
+        ambientFadeTo(ambientTargetVol(),1500);
+      }catch(e){}
+    });
+    return;
+  }
+  /* same realm: track mute/volume/ducking, and resume if playback stalled */
+  if(!ambientFade){
+    try{ ambientAudio.volume=ambientTargetVol(); }catch(e){}
+    if(ambientAudio.paused&&SETTINGS.sfx){ var pp=ambientAudio.play(); if(pp&&pp.catch) pp.catch(function(){}); }
+  }
+}
+function startAmbient(){
+  if(ambientTimer) return;
+  updateAmbient();
+  ambientTimer=setInterval(updateAmbient,500);
+}
 /* Spoken dialogue — browser speech. Profiles are [pitch,rate,gender]. */
 var VOICE={bram:[.55,.85,0],dell:[.9,.95,0],renn:[.75,1,0],mira:[1.25,1,1],joren:[.65,.9,0],sable:[1.35,1,1],girl:[1.7,1.15,1],grak:[.35,.8,0],narr:[.6,.85,0],zeke:[.8,.9,0],maren:[1.1,.8,1],colossus:[.3,.7,0],hilda:[1.2,.95,1],ivo:[.8,1,0],traveler:[.6,.85,0],wraith:[.25,.7,0], pell:[.5,.8,0], mudfoot:[.7,.9,0],nix:[1.15,.95,1],unit7:[.8,.85,0],vendor9:[1.05,.95,0],shadowknight:[.4,.75,0],robot:[.7,.8,0]};
 var VHER={swordsman:[.9,1],spear:[1,1],bow:[1.1,1.05],mage:[1.2,.95],guardian:[.7,.9]};
@@ -1818,7 +1984,7 @@ function advanceCutscene(){
   if(cutStandalone){ endCutscene(); return; }
   cutPanel++; showPanel(cutPanel);
 }
-function endCutscene(){ if(!cutActive) return; if(bossMeetActive){ if(bossMeetId==='thornwolf') endThornMeeting(); else if(bossMeetId==='colossus') endColossusMeeting(); else if(bossMeetId==='wraith') endWraithMeeting(); else if(bossMeetId==='shadowknight') endShadowMeeting(); else endBossMeeting(); return; } cutActive=false; cutStandalone=false; if(cutDone) cutDone(); }
+function endCutscene(){ if(!cutActive) return; if(bossMeetActive){ if(bossMeetId==='thornwolf') endThornMeeting(); else if(bossMeetId==='colossus') endColossusMeeting(); else if(bossMeetId==='wraith') endWraithMeeting(); else if(bossMeetId==='shadowknight') endShadowMeeting(); else endBossMeeting(); return; } cutActive=false; cutStandalone=false; stopVoice(); if(cutDone) cutDone(); }
 function startBossMeeting(){
   bossMeetId='grak'; bossMeetVoice='grak'; bossMeetName='GRAK, THE GOBLIN KING';
   bossMeetActive=true;cutActive=true;cutStandalone=false;
@@ -2787,25 +2953,361 @@ function buildScreen(id){
   } else if(sc.type==='desert'){
     /* Dustfall: open sand, a few dead palms and buried ruins at the edges,
        warm haze — the middle stays open, so the hero always has room. */
+    if(id==='dbridge'){
+      /* v39c: a dry riverbed gully runs north-south under the bridge — the bridge
+         finally has something to cross. Sunken cracked-earth channel, wavy banks,
+         shadowed sides, rocks and dry grass on the floor. Drawn first so the
+         palms and ruins sit on top of it. Zero rand() calls. */
+      var bgY, bgLX, bgRX, bgI, bgJ, bgK;
+      /* gully floor: wavy-edged vertical band, darker than the sand */
+      g.beginPath();
+      for(bgY=-10; bgY<=670; bgY+=20){ bgLX=480-72-12*Math.sin(bgY*0.012+0.5); if(bgY===-10) g.moveTo(bgLX,bgY); else g.lineTo(bgLX,bgY); }
+      for(bgY=670; bgY>=-10; bgY-=20){ bgRX=480+72+12*Math.sin(bgY*0.011+1.3); g.lineTo(bgRX,bgY); }
+      g.closePath();
+      g.fillStyle='#a8854f'; g.fill();
+      /* darker sunken centre (the lowest part of the channel) */
+      g.beginPath();
+      for(bgY=-10; bgY<=670; bgY+=20){ bgLX=480-48-10*Math.sin(bgY*0.012+0.5); if(bgY===-10) g.moveTo(bgLX,bgY); else g.lineTo(bgLX,bgY); }
+      for(bgY=670; bgY>=-10; bgY-=20){ bgRX=480+48+10*Math.sin(bgY*0.011+1.3); g.lineTo(bgRX,bgY); }
+      g.closePath();
+      g.fillStyle='rgba(96,70,38,.45)'; g.fill();
+      /* bank shadows: dark strokes just inside each bank edge */
+      g.strokeStyle='rgba(60,40,20,.35)'; g.lineWidth=10;
+      g.beginPath();
+      for(bgY=-10; bgY<=670; bgY+=20){ bgLX=480-66-12*Math.sin(bgY*0.012+0.5); if(bgY===-10) g.moveTo(bgLX,bgY); else g.lineTo(bgLX,bgY); }
+      g.stroke();
+      g.beginPath();
+      for(bgY=-10; bgY<=670; bgY+=20){ bgRX=480+66+12*Math.sin(bgY*0.011+1.3); if(bgY===-10) g.moveTo(bgRX,bgY); else g.lineTo(bgRX,bgY); }
+      g.stroke();
+      /* pale sand lip just outside each bank */
+      g.strokeStyle='rgba(232,210,160,.5)'; g.lineWidth=5;
+      g.beginPath();
+      for(bgY=-10; bgY<=670; bgY+=20){ bgLX=480-76-12*Math.sin(bgY*0.012+0.5); if(bgY===-10) g.moveTo(bgLX,bgY); else g.lineTo(bgLX,bgY); }
+      g.stroke();
+      g.beginPath();
+      for(bgY=-10; bgY<=670; bgY+=20){ bgRX=480+76+12*Math.sin(bgY*0.011+1.3); if(bgY===-10) g.moveTo(bgRX,bgY); else g.lineTo(bgRX,bgY); }
+      g.stroke();
+      /* cracks on the gully floor: jagged dark polylines */
+      g.strokeStyle='rgba(70,50,26,.6)'; g.lineWidth=1.5;
+      for(bgI=0; bgI<6; bgI++){
+        var bgCX=440+((bgI*37)%80), bgCY=30+bgI*105;
+        g.beginPath(); g.moveTo(bgCX,bgCY);
+        for(bgJ=0; bgJ<4; bgJ++){ bgCX+=((bgI*13+bgJ*29)%30)-15; bgCY+=18+((bgI*7+bgJ*11)%14); g.lineTo(bgCX,bgCY); }
+        g.stroke();
+      }
+      /* scattered rocks on the floor */
+      for(bgI=0; bgI<8; bgI++){
+        var bgRKx=430+((bgI*53)%100), bgRKy=50+((bgI*97)%560);
+        g.fillStyle=bgI%2?'#8f7f60':'#6f6248';
+        g.beginPath(); g.ellipse(bgRKx,bgRKy,5+((bgI*3)%4),3+((bgI*2)%3),0,0,7); g.fill();
+      }
+      /* dry grass tufts on the floor and banks */
+      g.strokeStyle='rgba(140,125,70,.8)'; g.lineWidth=1.5;
+      for(bgI=0; bgI<7; bgI++){
+        var bgGX=425+((bgI*61)%110), bgGY=40+((bgI*89)%580);
+        for(bgK=0; bgK<3; bgK++){ g.beginPath(); g.moveTo(bgGX,bgGY); g.lineTo(bgGX-4+bgK*4,bgGY-10-((bgI+bgK)%4)); g.stroke(); }
+      }
+    }
     var dp=[[70,120],[890,90],[60,540],[900,560],[480,70]];
     for(var di=0;di<dp.length;di++){
-      var px=dp[di][0], py=dp[di][1];
-      g.strokeStyle='#6b4f2a'; g.lineWidth=5;
-      g.beginPath(); g.moveTo(px,py); g.quadraticCurveTo(px+8,py-30,px+16,py-52); g.stroke();
-      g.lineWidth=2; g.strokeStyle='#7a5c33';
-      for(var fr=0;fr<5;fr++){ var fa=-Math.PI/2+(fr-2)*0.5;
-        g.beginPath(); g.moveTo(px+16,py-52);
-        g.quadraticCurveTo(px+16+Math.cos(fa)*22,py-52+Math.sin(fa)*22-6,px+16+Math.cos(fa)*34,py-52+Math.sin(fa)*34+10); g.stroke(); }
+      var px=dp[di][0], py=dp[di][1], tx2=px+16, ty2=py-52;
+      /* ground shadow under the palm */
+      g.fillStyle='rgba(0,0,0,.13)'; g.beginPath(); g.ellipse(px+6,py+3,18,5,0,0,7); g.fill();
+      /* tapered FILLED trunk, leaning the same way as before */
+      g.fillStyle='#7a5a34';
+      g.beginPath(); g.moveTo(px-5,py);
+      g.quadraticCurveTo(px+3,py-30,tx2-3,ty2);
+      g.lineTo(tx2+3,ty2);
+      g.quadraticCurveTo(px+13,py-30,px+5,py);
+      g.closePath(); g.fill();
+      /* darker shaded side + sunlit highlight stripe */
+      g.fillStyle='#5d4023';
+      g.beginPath(); g.moveTo(px+1,py);
+      g.quadraticCurveTo(px+11,py-30,tx2+1,ty2);
+      g.lineTo(tx2+3,ty2);
+      g.quadraticCurveTo(px+13,py-30,px+5,py);
+      g.closePath(); g.fill();
+      g.fillStyle='#a08050';
+      g.beginPath(); g.moveTo(px-5,py);
+      g.quadraticCurveTo(px+3,py-30,tx2-3,ty2);
+      g.lineTo(tx2-1,ty2);
+      g.quadraticCurveTo(px+5,py-30,px-2,py);
+      g.closePath(); g.fill();
+      /* bark bands across the trunk (quadratic points along the lean) */
+      g.strokeStyle='rgba(70,48,24,.8)'; g.lineWidth=1.5;
+      for(var bb=0;bb<4;bb++){ var bt=0.2+bb*0.2, bu=1-bt;
+        var bxq=bu*bu*px+2*bu*bt*(px+8)+bt*bt*tx2, byq=bu*bu*py+2*bu*bt*(py-30)+bt*bt*ty2;
+        g.beginPath(); g.moveTo(bxq-4,byq); g.lineTo(bxq+4,byq+1); g.stroke(); }
+      /* FILLED drooping fronds — dry olive/brown blades, not lines */
+      var frCols=['#8a7a45','#7a6f3a','#967f4e','#6f6b3a','#8a7a45'];
+      for(var fr=0;fr<5;fr++){ var fa=-Math.PI/2+(fr-2)*0.5, fdx=Math.cos(fa), fdy=Math.sin(fa);
+        var fmx=tx2+fdx*20, fmy=ty2+fdy*20-4, ftx=tx2+fdx*36, fty=ty2+fdy*36+12;
+        var fpx=-fdy*4.5, fpy=fdx*4.5;
+        g.fillStyle=frCols[fr];
+        g.beginPath(); g.moveTo(tx2,ty2);
+        g.quadraticCurveTo(fmx+fpx,fmy+fpy,ftx,fty);
+        g.quadraticCurveTo(fmx-fpx*0.7,fmy-fpy*0.7,tx2,ty2);
+        g.closePath(); g.fill();
+        g.strokeStyle='rgba(70,58,26,.7)'; g.lineWidth=1;
+        g.beginPath(); g.moveTo(tx2,ty2); g.lineTo(ftx,fty); g.stroke(); }
+      /* a couple of dead fronds hanging limp under the crown */
+      g.fillStyle='#6b5a35';
+      g.beginPath(); g.moveTo(tx2-4,ty2+2); g.lineTo(tx2-10,ty2+16); g.lineTo(tx2-2,ty2+14); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(tx2+4,ty2+2); g.lineTo(tx2+11,ty2+15); g.lineTo(tx2+2,ty2+14); g.closePath(); g.fill();
     }
-    g.fillStyle='#8a7a5e';
-    var rb=[[140,90,70,26],[760,120,80,30],[120,520,76,28],[800,520,70,26],[480,560,90,24]];
-    for(var ri=0;ri<rb.length;ri++){ g.fillRect(rb[ri][0],rb[ri][1],rb[ri][2],rb[ri][3]); }
+    /* v39b: buried ruins rebuilt — broken old-world stone half-buried in sand,
+       NOT boxes: each block is slightly tilted, its top edge jagged with a
+       chunk broken out, its face patchy and pitted, its base swallowed by a
+       wavy sand lip. Same 5 positions, same footprints. No rand() used. */
+    var rb=[[140,90,83,31],[760,120,94,35],[120,520,90,33],[800,520,83,31],[480,560,106,28]]; /* v39b: scaled up ~18% per Eric — bigger, more substantial old-world stone */
+    for(var ri=0;ri<rb.length;ri++){
+      var rx=rb[ri][0], ry=rb[ri][1], rw=rb[ri][2], rh=rb[ri][3];
+      var det=function(n){ return ((ri*37+n*17+11)%10)/10; }; /* deterministic 0..0.9 */
+      var lx=-rw/2, rx2=rw/2, ty=-rh/2, by=rh/2;
+      g.save(); g.translate(rx+rw/2,ry+rh/2); g.rotate([-0.045,0.03,0,-0.03,0.05][ri]);
+      /* soft ground shadow, offset to the lower right */
+      g.fillStyle='rgba(0,0,0,.15)';
+      g.beginPath(); g.ellipse(4,by+3,rw*0.55,5,0,0,7); g.fill();
+      /* bumpy sand drift the block is sinking into */
+      g.fillStyle='rgba(203,178,113,.9)';
+      g.beginPath(); g.moveTo(lx-6,by+2);
+      for(var sd=0;sd<=6;sd++) g.lineTo(lx-6+(rw+12)*sd/6, by+1+det(sd+20)*5);
+      g.lineTo(rx2+6,by+7); g.lineTo(lx-6,by+7); g.closePath(); g.fill();
+      /* broken stone body: jagged top edge with a chunk broken out */
+      var topY=[]; for(var tj=0;tj<=5;tj++) topY.push(ty+det(tj+3)*5-2);
+      topY[2+ri%2]+=9; /* the broken-out chunk: the top edge dips down here */
+      var traceBody=function(){
+        g.beginPath(); g.moveTo(lx,by);
+        g.lineTo(lx+1,topY[0]);
+        for(var tk=1;tk<=5;tk++) g.lineTo(lx+rw*tk/5,topY[tk]);
+        g.lineTo(rx2-1,by); g.closePath(); };
+      var rg=g.createLinearGradient(0,ty,0,by);
+      rg.addColorStop(0,'#b3a37e'); rg.addColorStop(0.5,'#8f7f60'); rg.addColorStop(1,'#5f5340');
+      traceBody(); g.fillStyle=rg; g.fill();
+      g.strokeStyle='rgba(52,42,26,.5)'; g.lineWidth=1; g.stroke();
+      g.save(); traceBody(); g.clip();
+      /* patchy weathered tones across the face (not one smooth gradient) */
+      for(var pp=0;pp<6;pp++){
+        var pcx=lx+rw*(0.15+det(pp)*0.7), pcy=ty+rh*(0.2+det(pp+9)*0.6);
+        var pg=g.createRadialGradient(pcx,pcy,1,pcx,pcy,16+det(pp+4)*12);
+        pg.addColorStop(0,pp%2?'rgba(70,58,38,.20)':'rgba(220,200,150,.16)');
+        pg.addColorStop(1,'rgba(0,0,0,0)');
+        g.fillStyle=pg; g.fillRect(lx,ty,rw,rh); }
+      /* wavy stone joints */
+      g.strokeStyle='rgba(52,42,26,.65)'; g.lineWidth=1;
+      var jx=lx+rw*(0.38+det(31)*0.2);
+      g.beginPath(); g.moveTo(jx,topY[2]); g.lineTo(jx+2,ty+rh*0.5); g.lineTo(jx-1,by-4); g.stroke();
+      if(ri%2){ var jx2=lx+rw*0.68;
+        g.beginPath(); g.moveTo(jx2,topY[4]); g.lineTo(jx2-2,ty+rh*0.55); g.lineTo(jx2+1,by-4); g.stroke(); }
+      /* branched crack running down the face */
+      var cx0=lx+rw*(0.2+det(41)*0.15);
+      g.strokeStyle='rgba(40,32,20,.75)'; g.lineWidth=1.5;
+      g.beginPath(); g.moveTo(cx0,topY[1]);
+      g.lineTo(cx0+4,ty+rh*0.45); g.lineTo(cx0-1,by-3); g.stroke();
+      g.lineWidth=1;
+      g.beginPath(); g.moveTo(cx0+4,ty+rh*0.45); g.lineTo(cx0+11,ty+rh*0.6); g.stroke();
+      /* a second, deeper crack on the other side of the face */
+      var cx1=lx+rw*(0.62+det(47)*0.15);
+      g.strokeStyle='rgba(40,32,20,.8)'; g.lineWidth=2;
+      g.beginPath(); g.moveTo(cx1,topY[3]);
+      g.lineTo(cx1-5,ty+rh*0.5); g.lineTo(cx1+2,by-4); g.stroke();
+      g.lineWidth=1;
+      g.beginPath(); g.moveTo(cx1-5,ty+rh*0.5); g.lineTo(cx1-13,ty+rh*0.66); g.stroke();
+      /* pits pocking the old stone */
+      g.fillStyle='rgba(52,42,26,.4)';
+      for(var pt=0;pt<10;pt++){
+        g.beginPath(); g.arc(lx+rw*(0.08+det(pt+50)*0.85),ty+rh*(0.15+det(pt+60)*0.7),1+det(pt+70)*1.4,0,7); g.fill(); }
+      /* lichen clusters, irregular blobs not dots */
+      [[0.55,0.2],[0.8,0.65],[0.25,0.75]].forEach(function(mp){
+        var mx=lx+rw*mp[0], my=ty+rh*mp[1];
+        g.fillStyle='rgba(90,107,58,.75)';
+        [[0,0,2.2],[2.4,1,1.6],[-2,1.2,1.5]].forEach(function(o){
+          g.beginPath(); g.arc(mx+o[0],my+o[1],o[2],0,7); g.fill(); }); });
+      /* old-world glint: a shard of pale glass/metal caught in the broken top */
+      if(ri===1||ri===3){
+        var gx=lx+rw*0.62, gy=topY[3];
+        g.fillStyle='#a8b8c8';
+        g.beginPath(); g.moveTo(gx,gy); g.lineTo(gx+9,gy-2); g.lineTo(gx+7,gy+4); g.lineTo(gx-2,gy+4); g.closePath(); g.fill();
+        g.strokeStyle='rgba(230,242,252,.9)'; g.lineWidth=1;
+        g.beginPath(); g.moveTo(gx+1,gy); g.lineTo(gx+8,gy-1); g.stroke(); }
+      g.restore();
+      /* broken corner: a dark chip + a pale fresh-break facet */
+      var bcx=ri%2?rx2:lx, bty=topY[ri%2?5:0];
+      g.fillStyle='rgba(48,38,24,.8)';
+      g.beginPath(); g.moveTo(bcx,bty);
+      g.lineTo(bcx+(ri%2?-1:1)*12,bty+2);
+      g.lineTo(bcx,bty+11); g.closePath(); g.fill();
+      g.fillStyle='rgba(216,196,154,.7)';
+      g.beginPath(); g.moveTo(bcx,bty);
+      g.lineTo(bcx+(ri%2?-1:1)*12,bty+2);
+      g.lineTo(bcx+(ri%2?-1:1)*9,bty+1); g.closePath(); g.fill();
+      /* sunlit top edge following the jagged break */
+      g.strokeStyle='#d8c49a'; g.lineWidth=1.5;
+      g.beginPath(); g.moveTo(lx+1,topY[0]);
+      for(var tj3=1;tj3<=5;tj3++) g.lineTo(lx+rw*tj3/5,topY[tj3]);
+      g.stroke();
+      /* sand lip swallowing the base: a wavy sand band over the stone's foot */
+      g.fillStyle='rgba(203,178,113,.95)';
+      g.beginPath(); g.moveTo(lx-3,by-3);
+      for(var sl=0;sl<=6;sl++) g.lineTo(lx-3+(rw+6)*sl/6, by-6+det(sl+80)*4);
+      g.lineTo(rx2+3,by+2); g.lineTo(lx-3,by+2); g.closePath(); g.fill();
+      /* sand speckles on the lip */
+      for(var rs=0;rs<6;rs++){
+        g.fillStyle=rs%2?'#d9c48f':'#8a7a55';
+        g.beginPath(); g.arc(lx+((ri*7+rs*13)%rw), by-3+((rs*5)%4),1.5,0,7); g.fill(); }
+      g.restore();
+    }
     g.fillStyle='rgba(190,150,80,.35)';
     for(var du=0;du<5;du++){ g.beginPath(); g.ellipse(140+rand()*680,120+rand()*400,90+rand()*60,18+rand()*10,0,0,7); g.fill(); }
     g.fillStyle='rgba(255,200,110,.06)'; g.fillRect(0,0,W,H);
-    if(id==='doasis'){ g.fillStyle='#4f9a8a'; g.beginPath(); g.ellipse(480,330,150,70,0,0,7); g.fill(); g.fillStyle='#6fb5a8'; g.beginPath(); g.ellipse(480,330,120,52,0,0,7); g.fill(); }
-    if(id==='dwell'){ g.fillStyle='#8a7a5e'; g.fillRect(450,280,60,50); g.fillStyle='#3a2f22'; g.fillRect(462,292,36,26); }
-    if(id==='dbridge'){ g.fillStyle='#8a7a5e'; g.fillRect(200,300,560,40); g.fillStyle='#d9b96a'; g.fillRect(440,300,80,40); }
+    if(id==='doasis'){
+      /* v39: the oasis is a real art piece (key 'oasis' in scenery.js) — painterly
+         desert spring, same quality as the South Meadow pond art. Centre stays at
+         (480,330) so the waterskin fill point is still over water. */
+      drawArtCenter(g,'oasis',480,330,380);
+    }
+    if(id==='dwell'){ drawArtBottom(g,'well',480,330,112); solids.push({x:443,y:278,w:74,h:40}); /* v39: real well art (was two flat rects); v39b: scaled up 96→112, solid grown proportionally to cover the rim; waterskin at (480,330) still collectible from the south/east/west within 56px */ }
+    if(id==='dbridge'){
+      /* v39d: the bridge is BROKEN and weathered now — it is called the Broken
+         Bridge, not the New Bridge. Missing planks, cracked and tilted boards,
+         a snapped-off rail section with a hanging stub, a snapped post and a
+         leaning post, a deck that sags in the middle, and sun-bleached grey
+         wood with rot and moss. Still a bridge you can cross: the gaps are
+         visual only, no solid, same footprint, gully underneath untouched. */
+      /* shadow cast onto the gully floor, offset down-right (sun from upper-left) */
+      g.fillStyle='rgba(0,0,0,.20)'; g.fillRect(425,376,125,14);
+      g.fillStyle='rgba(0,0,0,.12)'; g.fillRect(150,354,656,7);
+      /* far rail: sags in the middle, and the section between posts 5 and 6
+         (x 560-642) is BROKEN OFF — the rail ends at 560 and a stub hangs down */
+      var railSag=[0,1,2,3,3,2,1,0];
+      for(var rs=0; rs<8; rs++){
+        if(rs===5) continue; /* the broken-out section */
+        var rx0=150+rs*82, rx1=150+(rs+1)*82, ry=270+railSag[rs];
+        g.fillStyle='#a58350'; g.fillRect(rx0,ry,rx1-rx0,4); /* rail top face, sun-bleached wood */
+        g.fillStyle='#4a3a26'; g.fillRect(rx0,ry+4,rx1-rx0,4); /* rail front face */
+      }
+      /* hanging stub: the broken rail end droops down from post 5 */
+      g.fillStyle='#6b5a40';
+      g.beginPath(); g.moveTo(556,273); g.lineTo(566,273); g.lineTo(586,296); g.lineTo(580,299); g.closePath(); g.fill();
+      g.strokeStyle='rgba(60,45,25,.7)'; g.lineWidth=1;
+      g.beginPath(); g.moveTo(560,276); g.lineTo(582,294); g.stroke();
+      /* far-rail posts: post 6 (x 642) SNAPPED short with a jagged top;
+         post 3 (x 396) LEANS; the rest stand straight but weathered */
+      for(var rp=0; rp<9; rp++){
+        var rpx=150+rp*82, rpy=278+railSag[Math.min(rp,7)];
+        if(rp===6){
+          g.fillStyle='#6b5a40'; g.fillRect(rpx-5,rpy,10,10);
+          g.fillStyle='#3d2c18'; /* jagged snapped top */
+          g.beginPath(); g.moveTo(rpx-5,rpy); g.lineTo(rpx-1,rpy+4); g.lineTo(rpx+2,rpy+1); g.lineTo(rpx+5,rpy); g.lineTo(rpx+5,rpy+3); g.lineTo(rpx-5,rpy+3); g.closePath(); g.fill();
+          continue;
+        }
+        if(rp===3){
+          g.fillStyle='#7a5c33'; /* leaning post, top shifted right */
+          g.beginPath(); g.moveTo(rpx-5,rpy+24); g.lineTo(rpx+1,rpy); g.lineTo(rpx+11,rpy); g.lineTo(rpx+5,rpy+24); g.closePath(); g.fill();
+          g.fillStyle='#4a351f'; g.beginPath(); g.moveTo(rpx+7,rpy); g.lineTo(rpx+11,rpy); g.lineTo(rpx+5,rpy+24); g.lineTo(rpx+3,rpy+24); g.closePath(); g.fill();
+          g.fillStyle='#9a7a4a'; g.fillRect(rpx, rpy-3, 12, 3); /* tilted cap */
+          continue;
+        }
+        g.fillStyle='#947746'; g.fillRect(rpx-5,rpy,10,24); /* post front face, weathered wood */
+        g.fillStyle='#4a351f'; g.fillRect(rpx+3,rpy,2,24); /* post shaded side */
+        g.fillStyle='#a58350'; g.fillRect(rpx-6,rpy-3,12,3); /* post cap */
+      }
+      /* deck planks: the deck SAGS in the middle (up to 6px), planks 4, 7 and
+         11 are MISSING (holes showing the gully/sand below), 2 and 9 are
+         cracked, 6 and 12 are tilted. Wood is sun-bleached grey-brown. */
+      /* light falloff across the deck (drawn before the planks so the
+         see-through holes stay clear): far edge lighter, near edge darker */
+      var bgGrad=g.createLinearGradient(0,299,0,330);
+      bgGrad.addColorStop(0,'rgba(255,240,200,.10)'); bgGrad.addColorStop(1,'rgba(0,0,0,.12)');
+      g.fillStyle=bgGrad; g.fillRect(150,299,656,31);
+      var plankCols=['#8a6d3f','#947746','#b49464','#795f3a','#a58350','#6f5636']; /* v39e: ONE weathered-wood family — all six tones share the same warm-brown hue (~36 deg), varying only in lightness. The old grey-olive/grey-tan tones read as stone/metal, not wood. */
+      var missPlank={4:1,7:1,11:1}, crackPlank={2:1,9:1}, tiltPlank={6:1,12:1};
+      for(var pi=0; pi<14; pi++){
+        var plx=150+pi*47, sg=Math.round(6*Math.sin(Math.PI*(pi+0.5)/14));
+        if(missPlank[pi]){
+          /* a hole: draw NOTHING — the sand / gully floor below shows through,
+             so it reads as a missing board, not a dark plank. Broken board
+             ends: a few splinters sticking out at each side of the gap. */
+          g.strokeStyle='rgba(120,95,60,.9)'; g.lineWidth=1;
+          g.beginPath(); g.moveTo(plx,302+sg); g.lineTo(plx-4,298+sg); g.stroke();
+          g.beginPath(); g.moveTo(plx,312+sg); g.lineTo(plx-5,314+sg); g.stroke();
+          g.beginPath(); g.moveTo(plx+45,306+sg); g.lineTo(plx+49,302+sg); g.stroke();
+          g.beginPath(); g.moveTo(plx+45,320+sg); g.lineTo(plx+50,322+sg); g.stroke();
+          continue;
+        }
+        g.fillStyle=plankCols[pi%6];
+        if(tiltPlank[pi]){
+          g.beginPath(); g.moveTo(plx,299+sg); g.lineTo(plx+45,302+sg);
+          g.lineTo(plx+45,333+sg); g.lineTo(plx,330+sg); g.closePath(); g.fill();
+        } else {
+          g.fillRect(plx,299+sg,45,31);
+        }
+        /* sun-bleached warm wash on some planks (same wood hue, paler — not grey) */
+        if(pi%3===1){ g.fillStyle='rgba(196,172,128,.22)'; g.fillRect(plx,299+sg,45,31); }
+        /* rot: dark soft patches */
+        if(pi===1||pi===8||pi===13){
+          g.fillStyle='rgba(45,32,20,.5)';
+          g.beginPath(); g.ellipse(plx+14,310+sg,8,4,0,0,7); g.fill();
+          g.beginPath(); g.ellipse(plx+32,322+sg,6,3,0,0,7); g.fill();
+        }
+        /* moss on the shaded lower edge of a few planks */
+        if(pi===3||pi===10){
+          g.fillStyle='rgba(90,107,58,.85)';
+          g.beginPath(); g.arc(plx+10,326+sg,2,0,7); g.fill();
+          g.beginPath(); g.arc(plx+16,327+sg,1.5,0,7); g.fill();
+          g.beginPath(); g.arc(plx+38,325+sg,1.8,0,7); g.fill();
+        }
+        /* worn lighter patch on some planks + a dark knot on others */
+        if(pi%4===0){ g.fillStyle='rgba(220,190,140,.3)'; g.fillRect(plx+7,306+sg,24,10); }
+        if(pi%6===2){ g.fillStyle='rgba(60,40,20,.6)'; g.beginPath(); g.arc(plx+22,316+sg,3.5,0,7); g.fill(); }
+        /* wood grain: three faint wavy lines per plank */
+        g.strokeStyle='rgba(90,64,32,.4)'; g.lineWidth=1;
+        g.beginPath(); g.moveTo(plx+5,306+sg+(pi%4)*5); g.lineTo(plx+40,309+sg+(pi%2)*4); g.stroke();
+        g.beginPath(); g.moveTo(plx+5,316+sg+(pi%2)*3); g.lineTo(plx+40,318+sg+(pi%3)*2); g.stroke();
+        g.beginPath(); g.moveTo(plx+7,324+sg-(pi%2)*3); g.lineTo(plx+38,326+sg-(pi%4)*3); g.stroke();
+        /* cracked planks: a jagged split down the middle, halves offset */
+        if(crackPlank[pi]){
+          g.strokeStyle='rgba(35,22,12,.8)'; g.lineWidth=1.5;
+          g.beginPath(); g.moveTo(plx+22,300+sg); g.lineTo(plx+19,308+sg);
+          g.lineTo(plx+24,316+sg); g.lineTo(plx+20,324+sg); g.lineTo(plx+23,329+sg); g.stroke();
+          g.fillStyle='rgba(30,20,10,.5)'; g.fillRect(plx+22,306+sg,2,18);
+        }
+        /* splinters sticking up from a worn plank edge */
+        if(pi===5||pi===10){
+          g.strokeStyle='rgba(200,180,140,.8)'; g.lineWidth=1;
+          g.beginPath(); g.moveTo(plx+12,300+sg); g.lineTo(plx+10,295+sg); g.stroke();
+          g.beginPath(); g.moveTo(plx+30,300+sg); g.lineTo(plx+33,294+sg); g.stroke();
+        }
+        /* dark gap between planks */
+        g.fillStyle='#4a351f'; g.fillRect(plx+45,299+sg,2,31);
+      }
+      /* near rail: sags with the deck, greyed, one short section missing
+         over the hole at plank 7 (x 479-524) */
+      g.fillStyle='#947746'; g.fillRect(150,332,329,4); g.fillRect(524,332,282,4);
+      g.fillStyle='#4a3a26'; g.fillRect(150,336,329,4); g.fillRect(524,336,282,4);
+      /* deck south edge: the deck's thickness face, with per-plank seams —
+         the missing planks leave dark holes right through the edge */
+      for(var pi2=0; pi2<14; pi2++){
+        var px2=150+pi2*47, sg2=Math.round(6*Math.sin(Math.PI*(pi2+0.5)/14));
+        if(missPlank[pi2]){ g.fillStyle='rgba(25,17,9,.75)'; g.fillRect(px2,338+sg2,45,7); continue; }
+        g.fillStyle='#4a351f'; g.fillRect(px2,338+sg2,45,7);
+        g.fillStyle='#6b5a40'; g.fillRect(px2,338+sg2,45,1);
+        g.fillStyle='rgba(30,20,10,.7)'; g.fillRect(px2+45,338+sg2,1,7);
+      }
+      /* support beam under the deck, spanning the gully — weathered, cracked */
+      g.fillStyle='#5d4a32'; g.fillRect(150,347,656,2);
+      g.fillStyle='#3d2c18'; g.fillRect(150,349,656,5);
+      g.strokeStyle='rgba(25,17,9,.8)'; g.lineWidth=1;
+      g.beginPath(); g.moveTo(430,349); g.lineTo(436,352); g.lineTo(432,354); g.stroke();
+      /* trestle legs standing in the gully, with a crossbeam — one leg
+         leans, the other has rot at its base */
+      g.fillStyle='#4a351f';
+      g.beginPath(); g.moveTo(428,354); g.lineTo(438,354); g.lineTo(442,386); g.lineTo(432,386); g.closePath(); g.fill();
+      g.fillRect(528,354,10,32);
+      g.fillStyle='#6b4f2a'; g.fillRect(528,354,2,32);
+      g.fillStyle='rgba(45,32,20,.6)'; g.fillRect(528,378,10,8); /* rot at the base */
+      g.fillStyle='#3d2c18'; g.fillRect(428,368,110,6);
+    }
     if(id==='dshrine'){ drawArtBottom(g,'shrine',480,297,160); solids.push({x:408,y:54,w:144,h:210}); g.fillStyle='#e8e2d2'; g.font='15px Georgia'; g.textAlign='center'; g.fillText('~ SHRINE OF THE EMBER ~',480,322); [[330,240],[630,240],[360,300],[600,300]].forEach(function(p,i){ drawArtCFlip(g,'standing_stone',p[0],p[1]-12,22,i%2); }); }
   } else if(sc.type==='snow'){
     /* Whitepeak: snow-dusted pines and bushes, pale drifts, open middle */
@@ -2817,7 +3319,41 @@ function buildScreen(id){
     borderTrees(130,true,'tree_pine_snow');
     g.fillStyle='rgba(255,255,255,.10)';
     for(var du=0;du<6;du++){ g.beginPath(); g.ellipse(140+rand()*680,120+rand()*400,90+rand()*60,18+rand()*10,0,0,7); g.fill(); }
-    if(id==='wlake'){ g.fillStyle='#7fb2d8'; g.beginPath(); g.ellipse(480,330,150,70,0,0,7); g.fill(); g.fillStyle='#a8cfe8'; g.beginPath(); g.ellipse(480,330,120,52,0,0,7); g.fill(); g.fillStyle='rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(480,318,70,18,0,0,7); g.fill(); }
+    if(id==='wlake'){
+      /* v39: layered ice — snow rim, radial-gradient ice, cracks, snow patches, shine (was three flat ellipses) */
+      /* snow rim blending into the surrounding snow */
+      g.strokeStyle='rgba(255,255,255,.9)'; g.lineWidth=10;
+      g.beginPath(); g.ellipse(480,330,152,72,0,0,7); g.stroke();
+      g.fillStyle='rgba(255,255,255,.95)';
+      for(var sr=0;sr<24;sr++){ var sa=sr/24*Math.PI*2;
+        g.beginPath(); g.arc(480+Math.cos(sa)*(150+((sr*7)%9)-4),330+Math.sin(sa)*(70+((sr*5)%7)-3),2+((sr*3)%3),0,7); g.fill(); }
+      /* layered blue ice: deep blue centre fading to pale edges (radial gradient, not flat fills) */
+      var ice=g.createRadialGradient(480,330,10,480,330,150);
+      ice.addColorStop(0,'#4a7ab8'); ice.addColorStop(0.55,'#7fb2d8'); ice.addColorStop(1,'#a8cfe8');
+      g.fillStyle=ice; g.beginPath(); g.ellipse(480,330,150,70,0,0,7); g.fill();
+      /* soft sheen toward the top-left */
+      var sheen=g.createRadialGradient(440,300,5,460,315,120);
+      sheen.addColorStop(0,'rgba(255,255,255,.28)'); sheen.addColorStop(1,'rgba(255,255,255,0)');
+      g.fillStyle=sheen; g.beginPath(); g.ellipse(480,330,120,52,0,0,7); g.fill();
+      /* crack lines radiating from the centre, with branches */
+      for(var ck=0;ck<7;ck++){ var ca=ck*0.9+0.3, cr1=50+((ck*13)%30), cr2=110+((ck*7)%30);
+        var cx1=480+Math.cos(ca)*cr1, cy1=330+Math.sin(ca)*cr1*0.47, cx2=480+Math.cos(ca)*cr2, cy2=330+Math.sin(ca)*cr2*0.47;
+        g.strokeStyle='rgba(200,225,245,.35)'; g.lineWidth=3;
+        g.beginPath(); g.moveTo(480,330); g.lineTo(cx1,cy1); g.lineTo(cx2,cy2); g.stroke();
+        g.strokeStyle='rgba(255,255,255,.65)'; g.lineWidth=1.5;
+        g.beginPath(); g.moveTo(480,330); g.lineTo(cx1,cy1); g.lineTo(cx2,cy2); g.stroke();
+        g.beginPath(); g.moveTo(cx1,cy1);
+        g.lineTo(cx1+Math.cos(ca+0.5)*20,cy1+Math.sin(ca+0.5)*10); g.stroke(); }
+      /* snow patches resting on the ice */
+      [[400,300,22],[560,360,26],[520,295,18]].forEach(function(sp){
+        var spg=g.createRadialGradient(sp[0],sp[1],1,sp[0],sp[1],sp[2]);
+        spg.addColorStop(0,'rgba(255,255,255,.75)'); spg.addColorStop(1,'rgba(255,255,255,0)');
+        g.fillStyle=spg; g.beginPath(); g.arc(sp[0],sp[1],sp[2],0,7); g.fill(); });
+      /* subtle shine + a grounding edge */
+      g.fillStyle='rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(440,305,55,13,0,0,7); g.fill();
+      g.strokeStyle='rgba(70,100,140,.5)'; g.lineWidth=2;
+      g.beginPath(); g.ellipse(480,330,150,70,0,0,7); g.stroke();
+    }
     if(id==='wshrine'){ drawArtBottom(g,'shrine',480,297,160); solids.push({x:408,y:54,w:144,h:210}); g.fillStyle='#e8e2d2'; g.font='15px Georgia'; g.textAlign='center'; g.fillText('~ SHRINE OF THE EMBER ~',480,322); [[330,240],[630,240],[360,300],[600,300]].forEach(function(p,i){ drawArtCFlip(g,'standing_stone',p[0],p[1]-12,22,i%2); }); }
   } else if(sc.type==='swamp'){
     /* Mistmire: dead swamp trees and dark reeds, black water pools, drifting fireflies, open middle */
@@ -2827,31 +3363,128 @@ function buildScreen(id){
       drawArtCFlip(g,'bush_swamp',bx3,by3,44+(bu%3)*4,bu%2);
       for(var bub=0;bub<42;bub++) rand(); }
     borderTrees(130,true,'tree_swamp');
-    /* black water pools */
-    g.fillStyle='rgba(18,38,36,.55)';
-    for(var wp=0;wp<4;wp++){ g.beginPath(); g.ellipse(140+rand()*680,140+rand()*360,70+rand()*50,28+rand()*14,0,0,7); g.fill(); }
+    /* black water pools — positions are random as before (same 4 rand() calls
+       per pool, so nothing else on these screens shifts), but overlapping pools
+       are MERGED into one larger irregular pool: natural swamp pools are not
+       perfect ellipses stacked on top of each other. On msunk the shrine's own
+       pool joins the cluster so it never sits on top of a random pool either. */
+    var _pools=[];
+    for(var wp=0;wp<4;wp++){ _pools.push({x:140+rand()*680, y:140+rand()*360, rx:70+rand()*50, ry:28+rand()*14}); }
+    if(id==='msunk'){ _pools.push({x:480,y:330,rx:120,ry:50}); }
+    var _clusters=[];
+    _pools.forEach(function(p){
+      var placed=false;
+      for(var ci=0;ci<_clusters.length && !placed;ci++){ var cl=_clusters[ci];
+        for(var mi=0;mi<cl.length;mi++){ var q=cl[mi];
+          if(Math.abs(p.x-q.x)<p.rx+12+q.rx+12 && Math.abs(p.y-q.y)<p.ry+8+q.ry+8){ cl.push(p); placed=true; break; } } }
+      if(!placed) _clusters.push([p]); });
+    _clusters.forEach(function(cl){ drawBlackPool(g,cl); });
     /* drifting fireflies (swamp lights) */
     for(var ff=0;ff<10;ff++){ var fx=80+rand()*800, fy=100+rand()*420, fa=.35+Math.sin(Date.now()/400+ff*1.7)*.3;
       g.fillStyle='rgba(140,255,170,'+fa+')'; g.beginPath(); g.arc(fx,fy,3.5,0,7); g.fill();
       g.fillStyle='rgba(140,255,170,'+(fa*.25)+')'; g.beginPath(); g.arc(fx,fy,9,0,7); g.fill(); }
     if(id==='mshrine'){ drawArtBottom(g,'shrine',480,297,160); solids.push({x:408,y:54,w:144,h:210}); g.fillStyle='#d8e2c8'; g.font='15px Georgia'; g.textAlign='center'; g.fillText('~ SHRINE OF THE EMBER ~',480,322); [[330,240],[630,240],[360,300],[600,300]].forEach(function(p,i){ drawArtCFlip(g,'standing_stone',p[0],p[1]-12,22,i%2); }); }
-    if(id==='msunk'){ /* Sunken Shrine: a weathered standing stone, tilted, half in the black water */
-      g.fillStyle='rgba(18,38,36,.6)'; g.beginPath(); g.ellipse(480,330,120,50,0,0,7); g.fill();
-      g.save(); g.translate(480,330); g.rotate(0.12);
-      g.fillStyle='#8a8a92'; g.beginPath(); g.moveTo(-18,12); g.lineTo(-16,-40); g.quadraticCurveTo(0,-58,16,-40); g.lineTo(18,12); g.closePath(); g.fill();
-      g.fillStyle='#6a6a72'; g.beginPath(); g.moveTo(6,12); g.lineTo(8,-38); g.quadraticCurveTo(2,-50,0,-52); g.lineTo(18,12); g.closePath(); g.fill();
-      g.strokeStyle='#4a4a52'; g.lineWidth=2; g.beginPath(); g.moveTo(-6,-10); g.lineTo(2,-24); g.lineTo(-2,-38); g.stroke();
-      g.fillStyle='#5a7a3a'; g.beginPath(); g.ellipse(0,8,16,5,0,0,7); g.fill();
+    if(id==='msunk'){ /* Sunken Shrine: a tall tilted broken monolith, half in the black water,
+         stone texture like the rebuilt ruins, mossy base, water lapping at its foot.
+         The shrine's pool is drawn with the other black pools above (merged into
+         one irregular pool if a random pool overlaps it) — only the monolith and
+         its ripple rings are drawn here. */
+      g.strokeStyle='rgba(190,225,205,.18)'; g.lineWidth=1.5;
+      g.beginPath(); g.ellipse(430,330,60,20,0,0.3,2.7); g.stroke();
+      g.beginPath(); g.ellipse(530,336,55,18,0,3.5,5.8); g.stroke();
+      g.save(); g.translate(480,330); g.rotate(0.10);
+      /* monolith face: tall, broken jagged top, stone gradient */
+      var mg=g.createLinearGradient(0,-105,0,14);
+      mg.addColorStop(0,'#9a9aa2'); mg.addColorStop(0.55,'#83838b'); mg.addColorStop(1,'#6e6e76');
+      g.fillStyle=mg; g.beginPath();
+      g.moveTo(-24,14); g.lineTo(-23,-84); g.lineTo(-14,-96); g.lineTo(-7,-88); g.lineTo(0,-102); g.lineTo(8,-90); g.lineTo(15,-98); g.lineTo(23,-86); g.lineTo(24,14); g.closePath(); g.fill();
+      /* lit left edge */
+      g.fillStyle='rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(-24,14); g.lineTo(-23,-84); g.lineTo(-18,-86); g.lineTo(-19,14); g.closePath(); g.fill();
+      /* visible side face on the right, darker */
+      g.fillStyle='#5a5a62'; g.beginPath(); g.moveTo(12,14); g.lineTo(15,-88); g.lineTo(23,-86); g.lineTo(24,14); g.closePath(); g.fill();
+      g.fillStyle='rgba(0,0,0,.25)'; g.beginPath(); g.moveTo(19,14); g.lineTo(21,-86); g.lineTo(24,-86); g.lineTo(24,14); g.closePath(); g.fill();
+      /* stone tone patches */
+      g.fillStyle='rgba(90,90,98,.55)'; g.beginPath(); g.ellipse(-10,-58,8,10,0.3,0,7); g.fill();
+      g.fillStyle='rgba(160,160,168,.4)'; g.beginPath(); g.ellipse(-6,-20,7,6,-0.2,0,7); g.fill();
+      g.fillStyle='rgba(80,80,88,.5)'; g.beginPath(); g.ellipse(4,-70,5,8,0,0,7); g.fill();
+      /* cracks */
+      g.strokeStyle='#4a4a52'; g.lineWidth=2;
+      g.beginPath(); g.moveTo(-8,-28); g.lineTo(0,-44); g.lineTo(-4,-62); g.stroke();
+      g.beginPath(); g.moveTo(6,-8); g.lineTo(10,-22); g.lineTo(6,-34); g.stroke();
+      g.lineWidth=1; g.beginPath(); g.moveTo(-14,-70); g.lineTo(-10,-80); g.stroke();
+      /* moss on the face */
+      g.fillStyle='rgba(90,122,58,.9)'; g.beginPath(); g.ellipse(-16,-44,5,8,0.2,0,7); g.fill();
+      g.beginPath(); g.ellipse(8,-52,4,6,-0.3,0,7); g.fill();
+      g.fillStyle='rgba(110,140,70,.85)'; g.beginPath(); g.ellipse(-12,-6,6,4,0,0,7); g.fill();
+      /* wet dark band where the stone meets the water */
+      g.fillStyle='rgba(16,28,26,.55)'; g.fillRect(-24,4,48,10);
+      /* mossy base spilling onto the waterline */
+      g.fillStyle='#5a7a3a'; g.beginPath(); g.ellipse(0,12,24,6,0,0,7); g.fill();
+      g.fillStyle='#6b8a45'; g.beginPath(); g.ellipse(-14,12,9,4,0,0,7); g.fill();
+      g.beginPath(); g.ellipse(15,12,8,4,0,0,7); g.fill();
       g.restore();
+      /* ripple ring where the stone meets the water */
+      g.strokeStyle='rgba(190,225,205,.30)'; g.lineWidth=2;
+      g.beginPath(); g.ellipse(480,342,52,12,0,0,7); g.stroke();
+      g.strokeStyle='rgba(190,225,205,.15)'; g.lineWidth=1.5;
+      g.beginPath(); g.ellipse(480,342,68,16,0,0,7); g.stroke();
       g.fillStyle='rgba(140,255,170,.7)'; g.beginPath(); g.arc(480,300,5,0,7); g.fill();
       g.fillStyle='#c8d2e0'; g.font='13px Georgia'; g.textAlign='center'; g.fillText('~ SUNKEN SHRINE ~',480,400); }
-    if(id==='mdoor'){ /* The Sealed Door: dark stone arch, glowing runes, solid */
-      g.fillStyle='#3a3a42'; g.fillRect(380,60,200,150);
-      g.fillStyle='#23232a'; g.fillRect(410,90,140,120);
-      g.fillStyle='#1a1a20'; g.fillRect(430,110,100,100);
-      g.strokeStyle='rgba(120,220,255,.8)'; g.lineWidth=2; g.strokeRect(410,90,140,120);
+    if(id==='mdoor'){ /* The Sealed Door: faceted stone frame, recessed dark doorway with depth, runes carved into a stone lintel — solid */
+      /* stone frame: coursed blocks in several grey tones, lighter top edges, darker shadow edges */
+      var dg=g.createLinearGradient(0,60,0,210);
+      dg.addColorStop(0,'#6a6a72'); dg.addColorStop(1,'#45454d');
+      g.fillStyle=dg; g.fillRect(380,60,200,150);
+      var stoneTones=['#5d5d66','#54545d','#63636c'];
+      for(var drow=0;drow<5;drow++){ var dry2=60+drow*30;
+        for(var dcol=0;dcol<4;dcol++){ var dcx=380+dcol*50, doff=(drow%2)?25:0, dbx=dcx+doff;
+          if(dbx>=580) continue;
+          g.fillStyle=stoneTones[(drow*7+dcol*13)%3];
+          g.fillRect(dbx,dry2,Math.min(50,580-dbx),30);
+          g.fillStyle='#7a7a84'; g.fillRect(dbx,dry2,Math.min(50,580-dbx),2);
+          g.fillStyle='rgba(0,0,0,.28)'; g.fillRect(dbx,dry2+27,Math.min(50,580-dbx),3); }
+        g.strokeStyle='rgba(30,30,36,.6)'; g.lineWidth=2;
+        g.beginPath(); g.moveTo(380,dry2+30); g.lineTo(580,dry2+30); g.stroke(); }
+      /* crack lines + moss speckles on the frame */
+      g.strokeStyle='rgba(28,28,34,.75)'; g.lineWidth=1.5;
+      g.beginPath(); g.moveTo(396,64); g.lineTo(404,92); g.lineTo(398,118); g.stroke();
+      g.beginPath(); g.moveTo(566,150); g.lineTo(558,178); g.lineTo(564,204); g.stroke();
+      g.fillStyle='rgba(90,122,58,.85)';
+      [[388,196,2.5],[572,72,2],[560,200,2.5]].forEach(function(mp){
+        g.beginPath(); g.arc(mp[0],mp[1],mp[2],0,7); g.fill(); });
+      /* recessed doorway: radial gradient, near-black at the centre, with side shadows so it reads as an opening, not a flat rect */
+      var doorG=g.createRadialGradient(480,165,10,480,165,120);
+      doorG.addColorStop(0,'#020308'); doorG.addColorStop(0.55,'#0d0f16'); doorG.addColorStop(0.85,'#232530'); doorG.addColorStop(1,'#34363f');
+      g.fillStyle=doorG; g.fillRect(412,92,136,118);
+      var dsh=g.createLinearGradient(412,0,448,0);
+      dsh.addColorStop(0,'rgba(0,0,0,.55)'); dsh.addColorStop(1,'rgba(0,0,0,0)');
+      g.fillStyle=dsh; g.fillRect(412,92,36,118);
+      var dsh2=g.createLinearGradient(548,0,512,0);
+      dsh2.addColorStop(0,'rgba(0,0,0,.55)'); dsh2.addColorStop(1,'rgba(0,0,0,0)');
+      g.fillStyle=dsh2; g.fillRect(512,92,36,118);
+      g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(412,92,136,8);
+      /* twin stone slabs of the door itself: centre seam + cross seams */
+      g.strokeStyle='rgba(0,0,0,.65)'; g.lineWidth=2;
+      g.beginPath(); g.moveTo(480,94); g.lineTo(480,208); g.stroke();
+      g.beginPath(); g.moveTo(412,150); g.lineTo(548,150); g.stroke();
+      /* inner edge: pale stone lip around the opening, faint cyan glow kept */
+      g.strokeStyle='#8a8a96'; g.lineWidth=2; g.strokeRect(412,92,136,118);
+      g.strokeStyle='rgba(120,220,255,.55)'; g.lineWidth=1.5; g.strokeRect(412,92,136,118);
+      /* stone lintel above the doorway: a slightly raised band, runes carved into it */
+      var lg=g.createLinearGradient(0,60,0,84);
+      lg.addColorStop(0,'#76767e'); lg.addColorStop(1,'#55555e');
+      g.fillStyle=lg; g.fillRect(400,60,160,24);
+      g.fillStyle='#8a8a96'; g.fillRect(400,60,160,2);
+      g.fillStyle='rgba(0,0,0,.35)'; g.fillRect(400,82,160,2);
       g.fillStyle='rgba(120,220,255,.9)';
-      for(var rd=0;rd<5;rd++){ g.beginPath(); g.arc(420+rd*30,78,4,0,7); g.fill(); }
+      g.shadowColor='rgba(120,220,255,.9)'; g.shadowBlur=8;
+      for(var rd=0;rd<5;rd++){ g.beginPath(); g.arc(420+rd*30,72,4,0,7); g.fill(); }
+      g.shadowBlur=0;
+      g.strokeStyle='rgba(120,220,255,.35)'; g.lineWidth=1;
+      for(var rd2=0;rd2<5;rd2++){ g.beginPath(); g.arc(420+rd2*30,72,7,0,7); g.stroke(); }
+      /* stone threshold at the foot of the door */
+      g.fillStyle='#6e6e76'; g.fillRect(405,206,150,6);
+      g.fillStyle='#8a8a96'; g.fillRect(405,206,150,2);
       g.fillStyle='#c8d2e0'; g.font='15px Georgia'; g.textAlign='center'; g.fillText('~ THE SEALED DOOR ~',480,232);
       solids.push({x:380,y:60,w:200,h:150}); }
   } else if(sc.type==='remnant'){
@@ -2865,9 +3498,23 @@ function buildScreen(id){
     g.beginPath(); g.moveTo(40,420); g.lineTo(W-40,420); g.stroke();
     /* metal pillars along the side walls */
     for(var pi=0;pi<4;pi++){ var py2=110+pi*150;
-      g.fillStyle='#3a3f4a'; g.fillRect(18,py2,26,110); g.fillRect(W-44,py2,26,110);
-      g.fillStyle='#4a505c'; g.fillRect(18,py2,26,8); g.fillRect(W-44,py2,26,8);
-      g.fillStyle='rgba(255,176,66,.7)'; g.fillRect(18,py2,26,3); g.fillRect(W-44,py2,26,3); }
+      [18,W-44].forEach(function(px2){
+      /* soft cast shadow on the floor at the pillar's foot */
+      g.fillStyle='rgba(0,0,0,.28)'; g.fillRect(px2+4,py2+112,30,5);
+      g.fillStyle='#3a3f4a'; g.fillRect(px2,py2,26,110);
+      /* darker side edge (light from the left) */
+      g.fillStyle='#2a2e37'; g.fillRect(px2+19,py2,7,110);
+      /* horizontal panel lines */
+      g.fillStyle='rgba(0,0,0,.35)'; g.fillRect(px2,py2+40,26,2); g.fillRect(px2,py2+75,26,2);
+      /* rivets */
+      g.fillStyle='#6a7080'; g.beginPath(); g.arc(px2+6,py2+56,2,0,7); g.fill();
+      g.beginPath(); g.arc(px2+6,py2+92,2,0,7); g.fill();
+      /* base plate */
+      g.fillStyle='#2c2f38'; g.fillRect(px2-3,py2+104,32,10);
+      g.fillStyle='#4a505c'; g.fillRect(px2-3,py2+104,32,2);
+      /* lighter top strip + orange line */
+      g.fillStyle='#4a505c'; g.fillRect(px2,py2,26,8);
+      g.fillStyle='rgba(255,176,66,.7)'; g.fillRect(px2,py2,26,3); }); }
     /* drifting golden embers */
     for(var em=0;em<10;em++){ var ex=80+rand()*800, ey=100+rand()*420, ea=.35+Math.sin(Date.now()/400+em*1.7)*.3;
       g.fillStyle='rgba(255,176,66,'+ea+')'; g.beginPath(); g.arc(ex,ey,3.5,0,7); g.fill();
@@ -2888,7 +3535,18 @@ function buildScreen(id){
     else if(id==='rhalls'){
       /* the Halls: wall consoles with glowing screens, pipes along the floor */
       for(var ci=0;ci<4;ci++){ var cx=140+ci*220;
+        /* faint blue glow spill on the floor below the screen */
+        g.fillStyle='rgba(120,220,255,.10)'; g.beginPath(); g.ellipse(cx+80,168,88,30,0,0,7); g.fill();
+        g.fillStyle='rgba(120,220,255,.06)'; g.beginPath(); g.ellipse(cx+80,172,110,36,0,0,7); g.fill();
+        /* short stand under the console, with a foot */
+        g.fillStyle='#23262e'; g.beginPath(); g.moveTo(cx+30,130); g.lineTo(cx+130,130); g.lineTo(cx+118,152); g.lineTo(cx+42,152); g.closePath(); g.fill();
+        g.fillStyle='#1a1d22'; g.fillRect(cx+36,150,88,4);
+        g.fillStyle='rgba(255,255,255,.08)'; g.fillRect(cx+44,130,72,2);
         g.fillStyle='#2c2f38'; rr(g,cx,60,160,70,6); g.fill();
+        /* darker side edge on the right */
+        g.fillStyle='#1e2126'; g.fillRect(cx+150,66,10,58);
+        /* top edge highlight */
+        g.fillStyle='rgba(255,255,255,.10)'; g.fillRect(cx+8,61,144,2);
         g.fillStyle='rgba(120,220,255,.75)'; g.fillRect(cx+14,74,132,34);
         g.fillStyle='#14161c'; g.fillRect(cx+14,74,132,6);
         g.fillStyle='rgba(255,176,66,.8)'; g.fillRect(cx+20,116,20,4); g.fillRect(cx+48,116,20,4); g.fillRect(cx+76,116,20,4); }
@@ -2899,8 +3557,20 @@ function buildScreen(id){
       /* the Throne Room: a single beam of light on the dais, and the Shadow Knight */
       g.fillStyle='rgba(255,220,150,.10)';
       g.beginPath(); g.moveTo(420,40); g.lineTo(540,40); g.lineTo(620,420); g.lineTo(340,420); g.closePath(); g.fill();
+      /* the dais: a raised platform — cast shadow, lower step tier, darker front
+         edge, edge highlights, metal panel lines and rivets, glow where it meets the floor */
+      g.fillStyle='rgba(0,0,0,.4)'; rr(g,368,392,240,60,8); g.fill();
+      g.fillStyle='#1e2126'; rr(g,344,436,272,16,6); g.fill();
+      g.fillStyle='#4a505c'; g.fillRect(350,436,260,2);
       g.fillStyle='#2c2f38'; rr(g,360,380,240,60,8); g.fill();
+      g.save(); rr(g,360,380,240,60,8); g.clip();
+      g.fillStyle='#23262e'; g.fillRect(360,424,240,16); g.restore();
       g.fillStyle='#3a3f4a'; rr(g,360,380,240,12,8); g.fill();
+      g.fillStyle='rgba(255,255,255,.14)'; g.fillRect(366,382,228,2);
+      g.strokeStyle='rgba(0,0,0,.35)'; g.lineWidth=2;
+      g.beginPath(); g.moveTo(420,392); g.lineTo(420,424); g.moveTo(480,392); g.lineTo(480,424); g.moveTo(540,392); g.lineTo(540,424); g.stroke();
+      g.fillStyle='#565c68'; [[380,432],[580,432]].forEach(function(rv){ g.beginPath(); g.arc(rv[0],rv[1],2.5,0,7); g.fill(); });
+      g.fillStyle='rgba(255,190,80,.30)'; g.fillRect(352,452,256,2);
       /* the knight himself is the boss enemy while he lives; the still figure
          on the dais is only drawn when he is not there to fight */
       if((!G||!G.shadowDown)&&!enemies.some(function(e){ return e.boss&&e.bossId==='shadowknight'; })) drawArtCenter(g,'shadow_knight',480,290,190,1);
@@ -2983,7 +3653,9 @@ function spawnScreen(id){
     var n=diffCounts(count);
     for(var i=0;i<n;i++){
       var idx=eidx++;
-      if(G.enemiesDown[id+':'+idx]) continue;
+      /* v39: regular enemies respawn every time you enter a screen (no enemiesDown skip) —
+         otherwise quests that need kills can become uncompletable. Bosses stay one-time
+         (gated by G.<boss>Down, not by enemiesDown). */
       var sp=spots[(idx*2+id.length)%spots.length];
       enemies.push({kind:kind,x:sp[0]+rand()*40-20,y:sp[1]+rand()*40-20,hp:hp,maxhp:hp,t:rand()*6,idx:idx,hitT:0,spd:spd});
     }
@@ -3051,11 +3723,14 @@ function enterScreen(id,fromDir){
     if(!G.shadowMet){ G.shadowMet=true; persist(); startShadowMeeting(); }
   } else bossMusic=false;
   if(isShrine(id)){ lastShrine=id; G.lastShrine=id; }
-  if(id==='fedge'&&G&&!G.thornSeen){ G.thornSeen=true; persist(); startThornwoodEntry(); }
-  if(id==='ddunes'&&G&&!G.dustSeen){ G.dustSeen=true; persist(); startDustfallEntry(); }
-  if(id==='wpath'&&G&&!G.whiteSeen){ G.whiteSeen=true; persist(); startWhitepeakEntry(); }
-  if(id==='medge'&&G&&!G.mistSeen){ G.mistSeen=true; persist(); startMistmireEntry(); }
-  if(id==='rgate'&&G&&!G.remnantSeen){ G.remnantSeen=true; persist(); startRemnantEntry(); }
+  /* v39: a realm's intro shows the first time you enter ANY screen in that realm,
+     not only through its one main entrance screen. */
+  var _rl=screenRealm(id);
+  if(_rl==='thornwood'&&G&&!G.thornSeen){ G.thornSeen=true; persist(); startThornwoodEntry(); }
+  if(_rl==='dustfall'&&G&&!G.dustSeen){ G.dustSeen=true; persist(); startDustfallEntry(); }
+  if(_rl==='whitepeak'&&G&&!G.whiteSeen){ G.whiteSeen=true; persist(); startWhitepeakEntry(); }
+  if(_rl==='mistmire'&&G&&!G.mistSeen){ G.mistSeen=true; persist(); startMistmireEntry(); }
+  if(_rl==='remnant'&&G&&!G.remnantSeen){ G.remnantSeen=true; persist(); startRemnantEntry(); }
   for(var mgi3 in MINIGAMES){ var mg4=MINIGAMES[mgi3]; if(id===mg4.screen&&G.mgSeen&&!G.mgSeen[mgi3]){ G.mgSeen[mgi3]=true; persist(); toast('A game stone glimmers here \u2014 press E to play '+mg4.title+(mg4.reward==='shard'?' (win an ember shard \u2014 more health)':(' (win '+mg4.val+' coins)'))+'.'); break; } }
   if(G.goatFollow){ goat.x=player.x+30; goat.y=player.y+30; }
   G.x=Math.round(player.x); G.y=Math.round(player.y); persist();
@@ -3538,10 +4213,24 @@ function drawWorld(g,screenId,ox,oy,drawDynamics){
     } else if(p.kind==='chest'){
       drawChest(g,p.x,p.y);
     } else if(p.kind==='axe'){
-      /* Joren's axe, glowing so the hero can spot it in the dark cave */
+      /* v39: Joren's axe as a real forged felling axe (was two flat rectangles) */
       g.fillStyle='rgba(255,200,80,'+(0.3+Math.sin(Date.now()/300)*0.15)+')'; g.beginPath(); g.arc(p.x,p.y,24,0,7); g.fill();
-      g.fillStyle='#8a6d2f'; g.fillRect(p.x-2,p.y-14,4,28);
-      g.fillStyle='#b8bcc4'; g.fillRect(p.x-10,p.y-18,20,8);
+      var ax=p.x, ay=p.y;
+      /* handle: brown shaft with a knob at the end */
+      g.fillStyle='#8a6d2f'; g.fillRect(ax-2,ay-6,4,26);
+      g.fillStyle='#6e5622'; g.fillRect(ax-3,ay+18,6,4);
+      /* head: steel wedge, narrow at the eye (right), flaring to a convex edge (left) */
+      g.fillStyle='#9aa2ae'; g.beginPath();
+      g.moveTo(ax+5,ay-22); g.lineTo(ax-13,ay-24);
+      g.quadraticCurveTo(ax-21,ay-15,ax-13,ay-6);
+      g.lineTo(ax+5,ay-8); g.closePath(); g.fill();
+      /* bright cutting edge along the convex left edge */
+      g.fillStyle='#f2f6fa'; g.beginPath();
+      g.moveTo(ax-13,ay-24); g.quadraticCurveTo(ax-21,ay-15,ax-13,ay-6);
+      g.lineTo(ax-10,ay-6); g.quadraticCurveTo(ax-17,ay-15,ax-10,ay-24); g.closePath(); g.fill();
+      /* dark steel poll at the back + eye slot where the handle enters */
+      g.fillStyle='#5c6672'; g.fillRect(ax+3,ay-22,5,13);
+      g.fillStyle='#2a2f36'; g.fillRect(ax+1,ay-19,3,6);
     } else if(p.kind==='waterskin'){
       /* the empty waterskin at the Old Well, glowing so the hero can spot it */
       g.fillStyle='rgba(120,200,220,'+(0.3+Math.sin(Date.now()/300)*0.15)+')'; g.beginPath(); g.arc(p.x,p.y,24,0,7); g.fill();
@@ -4002,7 +4691,7 @@ function updateProjectiles(dt){
         var e=enemies[j];
         if(e.dying) continue;
         if(dist(p.x,p.y,e.x,e.y)<(e.boss?56:30)){
-          e.hp-=rangedDamage(); e.hitT=.18; SFX.hit();
+          e.hp-=rangedDamage(); e.hitT=.18; SFX.hit(p.kind);
           burst(e.x,e.y,4,['#ffd97a','#ffb347']);
           if(e.hp<=0) killEnemy(e);
           dead=true; break;
@@ -4499,6 +5188,19 @@ function realmQuestText(){
   if(G.girlMet&&G.girlChests<4) qr+=' \u00b7 \u2726 Secrets '+G.girlChests+'/4';
   return qr;
 }
+function renderQuestList(){
+  /* v39: quests as a vertical list down the left side (in the black letterbox area),
+     one quest per line, instead of one long line across the top. */
+  var realm=screenRealm(curScreen);
+  var rname={meadow:'Meadowlands',thornwood:'Thornwood',dustfall:'Dustfall',whitepeak:'Whitepeak',mistmire:'Mistmire',remnant:'The Remnant'}[realm]||realm;
+  var qt=realmQuestText();
+  var prefix=rname+' \u2014 ';
+  var body=(qt.indexOf(prefix)===0)?qt.slice(prefix.length):qt;
+  var parts=body.split(' \u00b7 ');
+  var html='<div class="qTitle">'+rname+'</div>';
+  for(var i=0;i<parts.length;i++){ html+='<div class="qItem">'+parts[i]+'</div>'; }
+  $('questRow').innerHTML=html;
+}
 function updateHUD(){
   if(!G) return;
   var em=$('embers'); em.innerHTML='';
@@ -4509,7 +5211,7 @@ function updateHUD(){
   $('coinCount').textContent=G.coins;
   var ks=(G.keys||[]);
   $('keyRow').textContent='🗝 Keys: '+(ks.length?ks.map(function(k){ return KEY_NAMES[k]||k; }).join(', '):'none yet')+' · '+(G.weapon?weaponName():'No weapon')+(G.armorTier?' · '+ARMOR_NAMES[G.armorTier-1]:'')+sidearmAmmoText()+((G.pelts||0)>0||G.thornSeen?' · 🐺 Pelts: '+(G.pelts||0):''); /* v37: wolf pelt tracker (was shown nowhere) */
-  $('questRow').textContent=realmQuestText();
+  renderQuestList();
 }
 function drawMinimap(){
   var cv=$('minimap'), c=cv.getContext('2d'), Wd=cv.width, Ht=cv.height;
@@ -4617,6 +5319,7 @@ $('pQuit').addEventListener('click',function(){
   closePause(); inGame=false; G=null; showView('titleView'); renderSlots();
 });
 $('tbPause').addEventListener('click',openPause);
+  $('tbPause2').addEventListener('click',openPause); /* v39: pause button under Controls */
 $('tbMap').addEventListener('click',function(){ if(shopOpen) return; drawBigMap(); $('mapOverlay').classList.add('open'); });
 $('tbBag').addEventListener('click',function(){ if(!shopOpen) openBag(); });
 $('tbControls').addEventListener('click',function(){ if(shopOpen) return; openPause(); $('howOverlay').classList.add('open'); });
@@ -4795,7 +5498,7 @@ function enterGame(fromCutscene){
   updateHUD(); drawMinimap(); fitCanvas();
 }
 /* GAME_VERSION — bump on every update; shows tiny in the bottom-right of the splash screen. */
-var GAME_VERSION='V38';
+var GAME_VERSION='V39';
 try{ $('splashVersion').textContent=GAME_VERSION; }catch(e){}
 /* Splash (v14): ember artwork from the opening cutscene; Start goes to the slot screen. */
 try{ if(window.PANELS && PANELS[4]) $('splashImg').src=PANELS[4].img; }catch(e){}
