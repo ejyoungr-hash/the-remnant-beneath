@@ -409,7 +409,7 @@
       <div class="howto-txt">
         <p><b>Move</b> — WASD or arrow keys · left stick on touch</p>
         <p><b>Attack</b> — Space or J · ATTACK button (you start with no weapon — earn one first)</p>
-        <p><b>Ranged</b> — K · SHOOT button (once you earn a long-range weapon from Renn)</p>
+        <p><b>Ranged</b> — K · SHOOT button (earn a long-range weapon from Renn; the mage's staff shoots from the start)</p>
         <p><b>Talk / Use</b> — E · TALK button. Walk up to a villager, a chest, the shrine, or the General Store.</p>
         <p><b>Pause</b> — Esc or P &nbsp;·&nbsp; <b>Bag</b> — I &nbsp;·&nbsp; <b>Map</b> — M</p>
         <p>Walk off the edge of a screen to enter the next one. Your <b>embers</b> are your health — a weak hit takes half an ember. Rest at the <b>Meadow Shrine</b> (far south) to heal and save. The game also saves when you enter a new screen.</p>
@@ -562,8 +562,11 @@ var THORN_KEY_WORDS="You got the Thorn Key! Two of four. When all four are yours
 /* Korvath, the Dune Colossus, speaks: the meeting is the narrator plus the Colossus voice. */
 var COLOSSUS_MEET_PAGES=[
  "The sand shifts beneath your feet, and Korvath, the Dune Colossus, rises, stone grinding on stone, taller than the dunes themselves.",
- "It speaks in a voice like mountains moving. \u2018The sand remembers,\u2019 it says. \u2018You do not belong here.\u2019",
- "It has guarded this place since before your people had a name, and it will not let you pass."
+ "@The sand remembers. You do not belong here.",
+ "@I have kept this watch since before your people had a name, little ember bearer. Empires rose and fell to dust beneath my feet, and still I stand.",
+ "His voice is like mountains moving, and the ground trembles with every word.",
+ "@The key you seek is mine to guard, and I do not give up what I guard. Turn back, or be buried with the old world.",
+ "@Come, then. Prove the ember is worth the sand you stand on."
 ];
 /* Narration after Korvath is beaten: plays right after the Dust Key item find. */
 var COLOSSUS_AFTER_PAGES=[
@@ -1298,8 +1301,10 @@ function hasKey(k){ return (G.keys||[]).indexOf(k)>=0; }
      the sidearm can be bought at the Armory instead — and mages never
      receive it, so gating on it would soft-lock mages. Excluded.
    - Minigames and the village girl's chest chain: not quests.
-   - The Shadow Knight (final boss, The Remnant): not a realm boss;
-     not gated by this change.
+   - The Shadow Knight (final boss, The Remnant): gated below on ALL
+     16 quests, since he is the last fight in the game. The Sealed Door
+     is one of the 16 (it is on the Mistmire quest list); reaching the
+     throne room implies it is open, so it never shows as remaining.
    Every gated quest is completable before its boss with the boss
    locked: the Goblin Den still spawns its 4 goblins while Grak is
    locked, so Goblin Trouble can be finished from inside the den. */
@@ -1316,7 +1321,24 @@ var BOSS_GATES={
     [function(){ return G.relic==='done'; },'Old Maren\u2019s relic'] ]},
   wraith:{realm:'Whitepeak',boss:'the Storm Wraith',quests:[
     [function(){ return G.pack==='done'; },'the Frozen Traveler\u2019s pack'],
-    [function(){ return G.crystals==='done'; },'the storm crystals'] ]}
+    [function(){ return G.crystals==='done'; },'the storm crystals'] ]},
+  shadowknight:{realm:'The Remnant',boss:'The Shadow Knight',scope:'all the quests',quests:[
+    [function(){ return G.quest==='done'; },'sunleaf for Mira'],
+    [function(){ return G.goat==='done'; },'Bessie the goat'],
+    [function(){ return G.trouble==='done'; },'Goblin Trouble'],
+    [function(){ return G.axe==='done'; },'Joren\u2019s axe'],
+    [function(){ return G.peltsSold===true; },'a wolf pelt for Sable'],
+    [function(){ return G.water==='done'; },'the Water Run'],
+    [function(){ return G.relic==='done'; },'Old Maren\u2019s relic'],
+    [function(){ return G.pack==='done'; },'the Frozen Traveler\u2019s pack'],
+    [function(){ return G.crystals==='done'; },'the storm crystals'],
+    [function(){ return G.lantern==='done'; },'lantern oil for Pell'],
+    [function(){ return G.lights==='done'; },'bright lights for Pell'],
+    [function(){ return G.medicine==='done'; },'a dry blanket for Mudfoot'],
+    [function(){ return G.terminal==='done'; },'the Old Terminal'],
+    [function(){ return G.robot==='done'; },'the sleeping robot'],
+    [function(){ return G.guardian==='done'; },'the broken guardian'],
+    [function(){ return G.doorOpen===true; },'the Sealed Door'] ]}
 };
 function bossGateRemaining(id){
   var left=[];
@@ -1326,7 +1348,8 @@ function bossGateRemaining(id){
 function bossLocked(id){ return bossGateRemaining(id).length>0; }
 function bossLockMessage(id){
   var g=BOSS_GATES[id], left=bossGateRemaining(id), n=left.length;
-  return g.boss+' will not face you yet \u2014 finish the '+g.realm+' quests first ('+n+' quest'+(n===1?'':'s')+' left: '+left.join(', ')+').';
+  var scope=g.scope||('the '+g.realm+' quests');
+  return g.boss+' will not face you yet \u2014 finish '+scope+' first ('+n+' quest'+(n===1?'':'s')+' left: '+left.join(', ')+').';
 }
 /* screens: col,row on the meadow grid */
 var SCREENS={
@@ -1520,8 +1543,8 @@ var SFX={
   swing:function(){ var k=heroMeleeKind();
     playSfxFile(k==='spear'?'spear-thrust':(k==='staff'?'staff-zap':'sword-swing'),
       function(){ if(AC){ var t=AC.currentTime; tone(660,t,.09,'sine',.15); } }); },
-  shoot:function(){ var sa=sidearmOf(), pr=sa?sa.proj:'arrow';
-    playSfxFile(pr==='javelin'?'spear-thrust':(pr==='axe'?'sword-swing':'arrow-shoot'),
+  shoot:function(){ var sa=sidearmOf(), pr=sa?sa.proj:(HEROES[G.hero].id==='mage'?'bolt':'arrow');
+    playSfxFile(pr==='javelin'?'spear-thrust':(pr==='axe'?'sword-swing':(pr==='bolt'?'staff-zap':'arrow-shoot')),
       function(){ if(AC){ var t=AC.currentTime; tone(1200,t,.08,'sine',.14,null,500); noiseBurst(t,.06,.12,3000,800);} }); },
   hit:function(kind){ var f;
     if(kind==='arrow') f='arrow-hit';
@@ -1542,7 +1565,16 @@ var SFX={
     function(){ if(AC){ var t=AC.currentTime; tone(520,t,.3,'triangle',.15,null,180); tone(880,t+.05,.2,'sine',.06,null,1400);} }); },
   fanfare:function(){ if(AC){ var t=AC.currentTime; [523,659,784,1047].forEach(function(f,i){ tone(f,t+i*.12,.4,'triangle',.16); }); } },
   gameover:function(){ if(AC){ var t=AC.currentTime; [392,330,262,196].forEach(function(f,i){ tone(f,t+i*.3,.5,'sine',.14); }); } },
-  roar:function(){ if(AC){ var t=AC.currentTime; tone(90,t,.7,'sawtooth',.2,null,45); noiseBurst(t,.5,.2,500,120); } }
+  roar:function(){ if(AC){ var t=AC.currentTime; tone(90,t,.7,'sawtooth',.2,null,45); noiseBurst(t,.5,.2,500,120); } },
+  door:function(){ playEnvFile('door-creak',0.9); }, /* v40: the Sealed Door grinding open */
+  shriek:function(){ playEnvFile('wraith-shriek',0.9); }, /* v40: the Storm Wraith shrieks */
+  /* v40: Master Key combine beats — real recordings, each with a synth
+     fallback so the moment is never silent if a file fails. The old
+     fanfare survives only as the triumph fallback. */
+  combineChime:function(){ playSfxFile('key-chime', function(){ if(AC){ var t0=AC.currentTime; [1047,1319,1568].forEach(function(f,i){ tone(f,t0+i*.09,.3,'sine',.12); }); } }); },
+  combineSpin:function(){ playSfxFile('key-spin', function(){ if(AC){ var t0=AC.currentTime; tone(600,t0,.8,'sine',.10,null,1800); } }); },
+  combineBurst:function(){ playSfxFile('key-burst', function(){ if(AC){ var t0=AC.currentTime; noiseBurst(t0,.5,.2,3000,300); tone(140,t0,.4,'sine',.15,null,60); } }); },
+  combineTriumph:function(){ playSfxFile('key-triumph', function(){ SFX.fanfare(); }); }
 };
 /* Ambient realm sounds (v39): one quiet looping bed per realm, hosted with
    the weapon SFX on Netlify, played directly like music/voice clips.
@@ -1604,6 +1636,130 @@ function startAmbient(){
   if(ambientTimer) return;
   updateAmbient();
   ambientTimer=setInterval(updateAmbient,500);
+  startSpotAmbient();
+}
+/* ================= ENVIRONMENTAL SOUNDS (v40) =================
+   Step sounds + spot ambience, all real CC0 recordings on the sfx host.
+   Step sounds are chosen by where the hero is standing; spot ambience is
+   one quiet looping layer that follows the screen (oasis, ridge wind,
+   frogs, birdsong) or a nearby feature (well, torches). Deliberately kept
+   separate from playSfxFile: a missing env file only skips that sound
+   (envFailed) and can never latch sfxFilesFailed and mute the weapons. */
+var envFailed={};
+function playEnvFile(name, volScale){
+  if(!SETTINGS.sfx||envFailed[name]) return;
+  try{
+    var a=new Audio(SFX_BASE+name+'.mp3');
+    a.volume=SETTINGS.sfxVol*(volScale||1);
+    a.addEventListener('error',function(){ envFailed[name]=true; });
+    var p=a.play(); if(p&&p.catch) p.catch(function(){});
+  }catch(e){}
+}
+function inEllipse(x,y,cx,cy,rx,ry){ var dx=(x-cx)/rx, dy=(y-cy)/ry; return dx*dx+dy*dy<=1; }
+/* Black-water pool ellipses, recorded when a swamp screen is built (the
+   pools are random but seeded per screen, so they never move). */
+var WATER_POOLS={};
+function inWater(){
+  if(curScreen==='south') return inEllipse(player.x,player.y,305,424,190,112); /* meadow pond */
+  if(curScreen==='doasis') return inEllipse(player.x,player.y,480,332,148,92); /* oasis pool */
+  var pools=WATER_POOLS[curScreen];
+  if(pools){ for(var i=0;i<pools.length;i++){ var p=pools[i]; if(inEllipse(player.x,player.y,p.x,p.y,p.rx,p.ry)) return true; } }
+  return false;
+}
+function stepSoundFor(){
+  if(inWater()) return 'water-splash';
+  if(curScreen==='wlake') return 'ice-crack';
+  if(curScreen==='dbridge') return 'bridge-creak';
+  if(curScreen==='fcave'||curScreen==='mcave'||curScreen==='wcave'||screenRealm(curScreen)==='remnant') return 'cave-echo';
+  var rl=screenRealm(curScreen);
+  if(rl==='dustfall') return 'sand-step';
+  if(rl==='whitepeak') return 'snow-step';
+  if(rl==='mistmire') return 'mud-squelch';
+  if(rl==='thornwood') return 'leaves-rustle';
+  return null;
+}
+var lastStepSnd=0, lastStepX=0, lastStepY=0;
+function maybeStepSound(){
+  if(!player.moving||mazeOpen||gameOpen) return;
+  var now=Date.now();
+  if(now-lastStepSnd<350) return;
+  if(dist(player.x,player.y,lastStepX,lastStepY)<24) return; /* wedged against a wall: no step */
+  var f=stepSoundFor();
+  if(!f) return;
+  lastStepSnd=now; lastStepX=player.x; lastStepY=player.y;
+  playEnvFile(f,0.55);
+}
+function nearWell(){
+  if(curScreen==='village') return dist(player.x,player.y,378,254)<150;
+  if(curScreen==='dwell') return dist(player.x,player.y,480,330)<150;
+  return false;
+}
+function spotAmbientFor(){
+  if(nearWell()) return 'well-creak';
+  if(curScreen==='wpass'&&dist(player.x,player.y,480,330)<220) return 'fire-crackle';
+  if(curScreen==='doasis') return 'oasis-lap';
+  if(curScreen==='wpeak'||curScreen==='wridge'||curScreen==='wpass') return 'wind-howling';
+  if(curScreen==='mwater'||curScreen==='mmarsh'||curScreen==='mbog') return 'swamp-frogs';
+  if(screenRealm(curScreen)==='meadow') return 'birdsong';
+  return '';
+}
+var spotAudio=null, spotSrc='', spotFailed=false, spotFade=null, spotTimer=null;
+function spotTargetVol(){
+  if(!SETTINGS.sfx) return 0;
+  var v=SETTINGS.sfxVol*0.15;
+  if(voiceAudio&&!voiceAudio.paused) v*=0.25; /* duck under voice lines, like the realm bed */
+  return v;
+}
+function spotFadeTo(target, dur, done){
+  if(spotFade){ clearInterval(spotFade); spotFade=null; }
+  if(!spotAudio) return;
+  var from=spotAudio.volume, steps=Math.max(1,Math.round(dur/50)), i=0;
+  spotFade=setInterval(function(){
+    i++;
+    try{ spotAudio.volume=from+(target-from)*(i/steps); }catch(e){}
+    if(i>=steps){ clearInterval(spotFade); spotFade=null; if(done) done(); }
+  },50);
+}
+function updateSpotAmbient(){
+  if(spotFailed) return;
+  var file=spotAmbientFor();
+  if(!file){
+    if(spotAudio&&spotSrc){ spotSrc=''; spotFadeTo(0,700,function(){ try{ spotAudio.pause(); }catch(e){} }); }
+    return;
+  }
+  file=file+'.mp3';
+  if(!spotAudio){
+    try{
+      spotAudio=new Audio();
+      spotAudio.loop=true; spotAudio.preload='auto'; spotAudio.volume=0;
+      spotAudio.addEventListener('error',function(){ spotFailed=true; try{ spotAudio.pause(); }catch(e){} });
+      spotSrc=file;
+      spotAudio.src=SFX_BASE+file;
+      var p=spotAudio.play(); if(p&&p.catch) p.catch(function(){});
+      spotFadeTo(spotTargetVol(),1500);
+    }catch(e){ spotFailed=true; }
+    return;
+  }
+  if(file!==spotSrc){
+    spotSrc=file;
+    spotFadeTo(0,700,function(){
+      try{
+        spotAudio.src=SFX_BASE+file;
+        var p2=spotAudio.play(); if(p2&&p2.catch) p2.catch(function(){});
+        spotFadeTo(spotTargetVol(),1500);
+      }catch(e){}
+    });
+    return;
+  }
+  if(!spotFade){
+    try{ spotAudio.volume=spotTargetVol(); }catch(e){}
+    if(spotAudio.paused&&SETTINGS.sfx){ var pp=spotAudio.play(); if(pp&&pp.catch) pp.catch(function(){}); }
+  }
+}
+function startSpotAmbient(){
+  if(spotTimer) return;
+  updateSpotAmbient();
+  spotTimer=setInterval(updateSpotAmbient,500);
 }
 /* Spoken dialogue — browser speech. Profiles are [pitch,rate,gender]. */
 var VOICE={bram:[.55,.85,0],dell:[.9,.95,0],renn:[.75,1,0],mira:[1.25,1,1],joren:[.65,.9,0],sable:[1.35,1,1],girl:[1.7,1.15,1],grak:[.35,.8,0],narr:[.6,.85,0],zeke:[.8,.9,0],maren:[1.1,.8,1],colossus:[.3,.7,0],hilda:[1.2,.95,1],ivo:[.8,1,0],traveler:[.6,.85,0],wraith:[.25,.7,0], pell:[.5,.8,0], mudfoot:[.7,.9,0],nix:[1.15,.95,1],unit7:[.8,.85,0],vendor9:[1.05,.95,0],shadowknight:[.4,.75,0],robot:[.7,.8,0]};
@@ -1971,15 +2127,15 @@ function showPanel(i){
 var bossMeetActive=false;
 var bossMeetId='grak'; /* which boss the meeting is for: 'grak', 'thornwolf', 'colossus', 'wraith' or 'shadowknight' */
 /* The voice + label for '@' lines in a boss meeting. Meetings whose pages contain
-   '@' lines must set these (currently Grak and the Shadow Knight); the Thornwolf,
-   Korvath and the Wraith never speak, so they leave the defaults. */
+   '@' lines must set these (currently Grak, Korvath and the Shadow Knight); the Thornwolf
+   and the Wraith never speak, so they leave the defaults. */
 var bossMeetVoice='grak', bossMeetName='GRAK, THE GOBLIN KING';
 function who(t){$('cutBox').querySelector('.who').textContent=t}
 function advanceCutscene(){
   if(!cutActive) return;
   SFX.select();
   cutPage++;
-  if(cutPage<cutPages.length){ var pg=cutPages[cutPage],sp=pg[0]==='@'?'boss':'narr',b=bossMeetActive&&sp!==cutSp; $('cutText').textContent=pg.replace(/^@/,'');if(b)who(sp==='boss'?bossMeetName:'THE OLD STORIES');sp==='boss'?bossMeetActive&&say(bossMeetVoice,pg.slice(1),b):say('narr',pg,b);cutSp=sp;return;}
+  if(cutPage<cutPages.length){ var pg=cutPages[cutPage],sp=pg[0]==='@'?'boss':'narr',b=bossMeetActive&&sp!==cutSp; $('cutText').textContent=pg.replace(/^@/,'');if(b)who(sp==='boss'?bossMeetName:'THE OLD STORIES');sp==='boss'?bossMeetActive&&say(bossMeetVoice,pg.slice(1),b):say('narr',pg,b);cutSp=sp;if(bossMeetActive&&bossMeetId==='wraith'&&cutPage===1) SFX.shriek(); /* v40: the shriek sounds when its page shows */return;}
   if(bossMeetActive){ if(bossMeetId==='thornwolf') endThornMeeting(); else if(bossMeetId==='colossus') endColossusMeeting(); else if(bossMeetId==='wraith') endWraithMeeting(); else if(bossMeetId==='shadowknight') endShadowMeeting(); else endBossMeeting(); return; }
   if(cutStandalone){ endCutscene(); return; }
   cutPanel++; showPanel(cutPanel);
@@ -2042,7 +2198,7 @@ function startThornAfter(){
   cut0();
 }
 function startColossusMeeting(){
-  bossMeetId='colossus';
+  bossMeetId='colossus'; bossMeetVoice='colossus'; bossMeetName='KORVATH, THE DUNE COLOSSUS';
   bossMeetActive=true;cutActive=true;cutStandalone=false;
   showView('cutView');
   var img=$('cutImg');img.src=COLOSSUS_CLOSEUP;img.className='';
@@ -3379,6 +3535,9 @@ function buildScreen(id){
           if(Math.abs(p.x-q.x)<p.rx+12+q.rx+12 && Math.abs(p.y-q.y)<p.ry+8+q.ry+8){ cl.push(p); placed=true; break; } } }
       if(!placed) _clusters.push([p]); });
     _clusters.forEach(function(cl){ drawBlackPool(g,cl); });
+    /* v40: record the pool ellipses so step sounds can splash in them */
+    WATER_POOLS[id]=[];
+    _clusters.forEach(function(cl){ cl.forEach(function(p){ WATER_POOLS[id].push(p); }); });
     /* drifting fireflies (swamp lights) */
     for(var ff=0;ff<10;ff++){ var fx=80+rand()*800, fy=100+rand()*420, fa=.35+Math.sin(Date.now()/400+ff*1.7)*.3;
       g.fillStyle='rgba(140,255,170,'+fa+')'; g.beginPath(); g.arc(fx,fy,3.5,0,7); g.fill();
@@ -3430,63 +3589,83 @@ function buildScreen(id){
       g.beginPath(); g.ellipse(480,342,68,16,0,0,7); g.stroke();
       g.fillStyle='rgba(140,255,170,.7)'; g.beginPath(); g.arc(480,300,5,0,7); g.fill();
       g.fillStyle='#c8d2e0'; g.font='13px Georgia'; g.textAlign='center'; g.fillText('~ SUNKEN SHRINE ~',480,400); }
-    if(id==='mdoor'){ /* The Sealed Door: faceted stone frame, recessed dark doorway with depth, runes carved into a stone lintel — solid */
-      /* stone frame: coursed blocks in several grey tones, lighter top edges, darker shadow edges */
-      var dg=g.createLinearGradient(0,60,0,210);
-      dg.addColorStop(0,'#6a6a72'); dg.addColorStop(1,'#45454d');
-      g.fillStyle=dg; g.fillRect(380,60,200,150);
-      var stoneTones=['#5d5d66','#54545d','#63636c'];
-      for(var drow=0;drow<5;drow++){ var dry2=60+drow*30;
-        for(var dcol=0;dcol<4;dcol++){ var dcx=380+dcol*50, doff=(drow%2)?25:0, dbx=dcx+doff;
-          if(dbx>=580) continue;
-          g.fillStyle=stoneTones[(drow*7+dcol*13)%3];
-          g.fillRect(dbx,dry2,Math.min(50,580-dbx),30);
-          g.fillStyle='#7a7a84'; g.fillRect(dbx,dry2,Math.min(50,580-dbx),2);
-          g.fillStyle='rgba(0,0,0,.28)'; g.fillRect(dbx,dry2+27,Math.min(50,580-dbx),3); }
-        g.strokeStyle='rgba(30,30,36,.6)'; g.lineWidth=2;
-        g.beginPath(); g.moveTo(380,dry2+30); g.lineTo(580,dry2+30); g.stroke(); }
-      /* crack lines + moss speckles on the frame */
-      g.strokeStyle='rgba(28,28,34,.75)'; g.lineWidth=1.5;
-      g.beginPath(); g.moveTo(396,64); g.lineTo(404,92); g.lineTo(398,118); g.stroke();
-      g.beginPath(); g.moveTo(566,150); g.lineTo(558,178); g.lineTo(564,204); g.stroke();
-      g.fillStyle='rgba(90,122,58,.85)';
-      [[388,196,2.5],[572,72,2],[560,200,2.5]].forEach(function(mp){
-        g.beginPath(); g.arc(mp[0],mp[1],mp[2],0,7); g.fill(); });
-      /* recessed doorway: radial gradient, near-black at the centre, with side shadows so it reads as an opening, not a flat rect */
-      var doorG=g.createRadialGradient(480,165,10,480,165,120);
-      doorG.addColorStop(0,'#020308'); doorG.addColorStop(0.55,'#0d0f16'); doorG.addColorStop(0.85,'#232530'); doorG.addColorStop(1,'#34363f');
-      g.fillStyle=doorG; g.fillRect(412,92,136,118);
-      var dsh=g.createLinearGradient(412,0,448,0);
-      dsh.addColorStop(0,'rgba(0,0,0,.55)'); dsh.addColorStop(1,'rgba(0,0,0,0)');
-      g.fillStyle=dsh; g.fillRect(412,92,36,118);
-      var dsh2=g.createLinearGradient(548,0,512,0);
-      dsh2.addColorStop(0,'rgba(0,0,0,.55)'); dsh2.addColorStop(1,'rgba(0,0,0,0)');
-      g.fillStyle=dsh2; g.fillRect(512,92,36,118);
-      g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(412,92,136,8);
-      /* twin stone slabs of the door itself: centre seam + cross seams */
-      g.strokeStyle='rgba(0,0,0,.65)'; g.lineWidth=2;
-      g.beginPath(); g.moveTo(480,94); g.lineTo(480,208); g.stroke();
-      g.beginPath(); g.moveTo(412,150); g.lineTo(548,150); g.stroke();
-      /* inner edge: pale stone lip around the opening, faint cyan glow kept */
-      g.strokeStyle='#8a8a96'; g.lineWidth=2; g.strokeRect(412,92,136,118);
-      g.strokeStyle='rgba(120,220,255,.55)'; g.lineWidth=1.5; g.strokeRect(412,92,136,118);
-      /* stone lintel above the doorway: a slightly raised band, runes carved into it */
-      var lg=g.createLinearGradient(0,60,0,84);
-      lg.addColorStop(0,'#76767e'); lg.addColorStop(1,'#55555e');
-      g.fillStyle=lg; g.fillRect(400,60,160,24);
-      g.fillStyle='#8a8a96'; g.fillRect(400,60,160,2);
-      g.fillStyle='rgba(0,0,0,.35)'; g.fillRect(400,82,160,2);
-      g.fillStyle='rgba(120,220,255,.9)';
-      g.shadowColor='rgba(120,220,255,.9)'; g.shadowBlur=8;
-      for(var rd=0;rd<5;rd++){ g.beginPath(); g.arc(420+rd*30,72,4,0,7); g.fill(); }
-      g.shadowBlur=0;
-      g.strokeStyle='rgba(120,220,255,.35)'; g.lineWidth=1;
-      for(var rd2=0;rd2<5;rd2++){ g.beginPath(); g.arc(420+rd2*30,72,7,0,7); g.stroke(); }
-      /* stone threshold at the foot of the door */
-      g.fillStyle='#6e6e76'; g.fillRect(405,206,150,6);
-      g.fillStyle='#8a8a96'; g.fillRect(405,206,150,2);
+    if(id==='mdoor'){ /* The Sealed Door: real art — ancient carved stone doorway (v40).
+      The art shows the closed slabs; when the Master Key has opened it, the slabs
+      are replaced by a dark recessed opening the hero walks through. */
+      var dim=sceneryImgs['sealed_door'];
+      if(dim&&dim.complete&&dim.naturalWidth){
+        g.drawImage(dim,380,60,200,150);
+        if(G&&G.doorOpen){
+          /* open doorway: dark recessed opening where the slabs stood (art slabs
+             span x 432-528, y 88-198). */
+          var doorG=g.createRadialGradient(480,143,8,480,143,85);
+          doorG.addColorStop(0,'#020308'); doorG.addColorStop(0.55,'#0d0f16'); doorG.addColorStop(0.85,'#232530'); doorG.addColorStop(1,'#34363f');
+          g.fillStyle=doorG; g.fillRect(432,88,96,110);
+          var dsh=g.createLinearGradient(432,0,462,0);
+          dsh.addColorStop(0,'rgba(0,0,0,.55)'); dsh.addColorStop(1,'rgba(0,0,0,0)');
+          g.fillStyle=dsh; g.fillRect(432,88,30,110);
+          var dsh2=g.createLinearGradient(528,0,498,0);
+          dsh2.addColorStop(0,'rgba(0,0,0,.55)'); dsh2.addColorStop(1,'rgba(0,0,0,0)');
+          g.fillStyle=dsh2; g.fillRect(498,88,30,110);
+          g.strokeStyle='#8a8a96'; g.lineWidth=2; g.strokeRect(432,88,96,110);
+          g.strokeStyle='rgba(120,220,255,.55)'; g.lineWidth=1.5; g.strokeRect(432,88,96,110);
+        }
+      } else {
+        /* fallback: the old code-drawn door, kept verbatim if the art fails to load */
+        var dg=g.createLinearGradient(0,60,0,210);
+        dg.addColorStop(0,'#6a6a72'); dg.addColorStop(1,'#45454d');
+        g.fillStyle=dg; g.fillRect(380,60,200,150);
+        var stoneTones=['#5d5d66','#54545d','#63636c'];
+        for(var drow=0;drow<5;drow++){ var dry2=60+drow*30;
+          for(var dcol=0;dcol<4;dcol++){ var dcx=380+dcol*50, doff=(drow%2)?25:0, dbx=dcx+doff;
+            if(dbx>=580) continue;
+            g.fillStyle=stoneTones[(drow*7+dcol*13)%3];
+            g.fillRect(dbx,dry2,Math.min(50,580-dbx),30);
+            g.fillStyle='#7a7a84'; g.fillRect(dbx,dry2,Math.min(50,580-dbx),2);
+            g.fillStyle='rgba(0,0,0,.28)'; g.fillRect(dbx,dry2+27,Math.min(50,580-dbx),3); }
+          g.strokeStyle='rgba(30,30,36,.6)'; g.lineWidth=2;
+          g.beginPath(); g.moveTo(380,dry2+30); g.lineTo(580,dry2+30); g.stroke(); }
+        g.strokeStyle='rgba(28,28,34,.75)'; g.lineWidth=1.5;
+        g.beginPath(); g.moveTo(396,64); g.lineTo(404,92); g.lineTo(398,118); g.stroke();
+        g.beginPath(); g.moveTo(566,150); g.lineTo(558,178); g.lineTo(564,204); g.stroke();
+        g.fillStyle='rgba(90,122,58,.85)';
+        [[388,196,2.5],[572,72,2],[560,200,2.5]].forEach(function(mp){
+          g.beginPath(); g.arc(mp[0],mp[1],mp[2],0,7); g.fill(); });
+        var doorG2=g.createRadialGradient(480,165,10,480,165,120);
+        doorG2.addColorStop(0,'#020308'); doorG2.addColorStop(0.55,'#0d0f16'); doorG2.addColorStop(0.85,'#232530'); doorG2.addColorStop(1,'#34363f');
+        g.fillStyle=doorG2; g.fillRect(412,92,136,118);
+        var dsh3=g.createLinearGradient(412,0,448,0);
+        dsh3.addColorStop(0,'rgba(0,0,0,.55)'); dsh3.addColorStop(1,'rgba(0,0,0,0)');
+        g.fillStyle=dsh3; g.fillRect(412,92,36,118);
+        var dsh4=g.createLinearGradient(548,0,512,0);
+        dsh4.addColorStop(0,'rgba(0,0,0,.55)'); dsh4.addColorStop(1,'rgba(0,0,0,0)');
+        g.fillStyle=dsh4; g.fillRect(512,92,36,118);
+        g.fillStyle='rgba(0,0,0,.5)'; g.fillRect(412,92,136,8);
+        if(!G||!G.doorOpen){
+          g.strokeStyle='rgba(0,0,0,.65)'; g.lineWidth=2;
+          g.beginPath(); g.moveTo(480,94); g.lineTo(480,208); g.stroke();
+          g.beginPath(); g.moveTo(412,150); g.lineTo(548,150); g.stroke();
+        }
+        g.strokeStyle='#8a8a96'; g.lineWidth=2; g.strokeRect(412,92,136,118);
+        g.strokeStyle='rgba(120,220,255,.55)'; g.lineWidth=1.5; g.strokeRect(412,92,136,118);
+        var lg=g.createLinearGradient(0,60,0,84);
+        lg.addColorStop(0,'#76767e'); lg.addColorStop(1,'#55555e');
+        g.fillStyle=lg; g.fillRect(400,60,160,24);
+        g.fillStyle='#8a8a96'; g.fillRect(400,60,160,2);
+        g.fillStyle='rgba(0,0,0,.35)'; g.fillRect(400,82,160,2);
+        g.fillStyle='rgba(120,220,255,.9)';
+        g.shadowColor='rgba(120,220,255,.9)'; g.shadowBlur=8;
+        for(var rd=0;rd<5;rd++){ g.beginPath(); g.arc(420+rd*30,72,4,0,7); g.fill(); }
+        g.shadowBlur=0;
+        g.strokeStyle='rgba(120,220,255,.35)'; g.lineWidth=1;
+        for(var rd2=0;rd2<5;rd2++){ g.beginPath(); g.arc(420+rd2*30,72,7,0,7); g.stroke(); }
+        g.fillStyle='#6e6e76'; g.fillRect(405,206,150,6);
+        g.fillStyle='#8a8a96'; g.fillRect(405,206,150,2);
+      }
       g.fillStyle='#c8d2e0'; g.font='15px Georgia'; g.textAlign='center'; g.fillText('~ THE SEALED DOOR ~',480,232);
-      solids.push({x:380,y:60,w:200,h:150}); }
+      if(G&&G.doorOpen){ /* doorway open: only the frame pillars are solid */
+        solids.push({x:380,y:60,w:52,h:150}); solids.push({x:528,y:60,w:52,h:150}); }
+      else solids.push({x:380,y:60,w:200,h:150}); }
   } else if(sc.type==='remnant'){
     /* The Remnant: dark metal floor, glowing conduits, open space, drifting golden embers */
     g.fillStyle='rgba(0,0,0,.28)'; g.fillRect(0,0,W,H);
@@ -3571,9 +3750,9 @@ function buildScreen(id){
       g.beginPath(); g.moveTo(420,392); g.lineTo(420,424); g.moveTo(480,392); g.lineTo(480,424); g.moveTo(540,392); g.lineTo(540,424); g.stroke();
       g.fillStyle='#565c68'; [[380,432],[580,432]].forEach(function(rv){ g.beginPath(); g.arc(rv[0],rv[1],2.5,0,7); g.fill(); });
       g.fillStyle='rgba(255,190,80,.30)'; g.fillRect(352,452,256,2);
-      /* the knight himself is the boss enemy while he lives; the still figure
-         on the dais is only drawn when he is not there to fight */
-      if((!G||!G.shadowDown)&&!enemies.some(function(e){ return e.boss&&e.bossId==='shadowknight'; })) drawArtCenter(g,'shadow_knight',480,290,190,1);
+      /* the knight himself is the boss enemy while he lives; the dais
+         stands empty otherwise — the still picture that used to be drawn
+         here is gone (v40: it showed through from under the sprite). */
       solids.push({x:400,y:200,w:160,h:130});
       g.fillStyle='#c8d2e0'; g.font='15px Georgia'; g.textAlign='center'; g.fillText('~ THE THRONE ROOM ~',480,580); }
     else if(id==='rterminal'){
@@ -3681,7 +3860,7 @@ function spawnScreen(id){
     var ws=wraithStats();
     enemies.push({x:480,y:220,hp:ws.hp,maxhp:ws.hp,t:0,idx:99,hitT:0,boss:true,bossId:'wraith',dmg:ws.dmg,dying:false,dieT:0});
   }
-  if(id==='rthrone'&&!G.shadowDown){
+  if(id==='rthrone'&&!G.shadowDown&&!bossLocked('shadowknight')){
     var ss=shadowStats();
     enemies.push({x:480,y:380,hp:ss.hp,maxhp:ss.hp,t:0,idx:99,hitT:0,boss:true,bossId:'shadowknight',dmg:ss.dmg,dying:false,dieT:0});
   }
@@ -3719,8 +3898,11 @@ function enterScreen(id,fromDir){
     if(bossLocked('wraith')){ bossMusic=false; toast(bossLockMessage('wraith'),6000); }
     else { bossMusic=true; if(!G.wraithMet){ G.wraithMet=true; persist(); startWraithMeeting(); } }
   } else if(id==='rthrone'&&G&&!G.shadowDown){
-    bossMusic=true;
-    if(!G.shadowMet){ G.shadowMet=true; persist(); startShadowMeeting(); }
+    /* Shadow Knight gate (v40): no meeting, no boss, no boss music while
+       any quest is unfinished — and do NOT set shadowMet, so the meeting
+       still plays the first time the gate opens. */
+    if(bossLocked('shadowknight')){ bossMusic=false; toast(bossLockMessage('shadowknight'),6000); }
+    else { bossMusic=true; if(!G.shadowMet){ G.shadowMet=true; persist(); startShadowMeeting(); } }
   } else bossMusic=false;
   if(isShrine(id)){ lastShrine=id; G.lastShrine=id; }
   /* v39: a realm's intro shows the first time you enter ANY screen in that realm,
@@ -3919,12 +4101,93 @@ function drawColossus(g,e){
   g.strokeStyle='#ffd97a'; g.lineWidth=1; g.strokeRect(e.x-60.5,e.y-162.5,121,9);
   g.fillStyle='#ffd97a'; g.font='bold 12px Georgia'; g.textAlign='center'; g.fillText('DUNE COLOSSUS, ANCIENT SANDSTONE GOLEM',e.x,e.y-170);
 }
+/* One real arm for the Storm Wraith: a generated pixel-art ice arm with a
+   claw hand (spriteImgs['wraith_arm']), drawn rotated around the shoulder.
+   The arm image points right with its shoulder at the left edge (shoulder
+   vertical center at 0.44 of the image height); ang is the arm direction
+   (screen coords, 0 = right, positive = clockwise). The arm is drawn
+   starting 12 px inside the body so the flat shoulder cut stays hidden in
+   the mist. Length 56 px at game size, same reach as the old code arms. */
+function drawWraithArmImg(g, sx, sy, ang){
+  var im=spriteImgs['wraith_arm'];
+  if(!im||!im.complete||!im.naturalWidth) return;
+  var L=56, w=L, h=L*im.naturalHeight/im.naturalWidth, pivY=0.44*h;
+  g.save();
+  g.translate(sx,sy); g.rotate(ang);
+  g.shadowColor='rgba(150,200,255,.7)'; g.shadowBlur=8;
+  g.drawImage(im,-12,-pivY,w,h);
+  g.restore();
+}
 function drawWraith(g,e){
   var h=140, alpha=1;
   if(e.dying){ var k=Math.max(0,e.dieT/1.8); alpha=k; h=140*(0.7+0.3*k); }
+  /* hover bob: the ghost floats while idle and holds still through a swoop.
+     The bob is draw-only, so the hitbox and the ground shadow stay honest. */
+  var bob=(e.wraithState==='swoop')?0:Math.sin((e.t||0)*2.2)*5;
+  var jx=0;
+  if(e.wraithState==='telegraph') jx=Math.sin(Date.now()/35)*3;
   g.save(); g.globalAlpha=alpha;
-  var ok=drawSpriteFig(g,e.x,e.y,'wraith',h,false,e.hitT>0);
-  if(!ok){
+  if(e.wraithState==='telegraph'){
+    /* wind-up halo: a pale glow so the lunge can be seen coming */
+    g.fillStyle='rgba(184,216,255,.22)'; g.beginPath(); g.arc(e.x,e.y-60,95,0,7); g.fill();
+  }
+  var wt=(e.t||0);
+  var im=spriteImgs['wraith'];
+  if(im&&im.complete&&im.naturalWidth){
+    var w=h*SPRITE_ASPECT['wraith'];
+    var cx=e.x+jx, cy=e.y+bob;
+    /* ground shadow, same as drawSpriteFig */
+    g.fillStyle='rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(cx,cy+16,w*0.32,5,0,0,7); g.fill();
+    /* slow breathing glow behind the body so the ghost never sits flat */
+    var pulse=0.10+0.05*Math.sin(wt*1.6);
+    var grad=g.createRadialGradient(cx,cy-60,10,cx,cy-60,95);
+    grad.addColorStop(0,'rgba(150,200,255,'+pulse.toFixed(3)+')');
+    grad.addColorStop(1,'rgba(150,200,255,0)');
+    g.fillStyle=grad; g.beginPath(); g.arc(cx,cy-60,95,0,7); g.fill();
+    /* The body itself flows: the sprite is drawn in horizontal slices,
+       each swaying on a sine wave that grows toward the misty base, so
+       the ghost ripples the whole time instead of hanging like a still
+       picture. The ice crown barely moves; the tendrils and mist at the
+       bottom sway most. Same anchor and size as drawSpriteFig. */
+    g.save();
+    if(e.hitT>0) g.filter='brightness(1.8)';
+    var N=12, iw=im.naturalWidth, ih=im.naturalHeight;
+    var sh=ih/N, dh=h/N, top=cy-h+16;
+    for(var i=0;i<N;i++){
+      var f=i/(N-1);
+      var amp=6.5*Math.pow(f,1.5);
+      var dx=Math.sin(wt*2.4+i*0.55)*amp;
+      g.drawImage(im,0,i*sh,iw,sh+1,cx-w/2+dx,top+i*dh,w,dh+1);
+    }
+    g.restore();
+    /* The arms gesture: real pixel-art ice arms with claw hands, raised in
+       the wind-up, thrust forward in the swoop, hanging and swaying while
+       roaming. Angles are smoothed in update() so the gestures flow instead
+       of snapping. Drawn in front of the body so they read at game size;
+       the shoulders sit inside the side mist curls so they stay attached. */
+    var aR=(e.armAngR===undefined)?1.15:e.armAngR;
+    var aL=(e.armAngL===undefined)?Math.PI-1.15:e.armAngL;
+    if(e.hitT>0) g.filter='brightness(1.8)';
+    drawWraithArmImg(g, cx-w*0.30, top+h*0.36, aL);
+    drawWraithArmImg(g, cx+w*0.30, top+h*0.36, aR);
+    g.filter='none';
+    /* the eyes breathe: a soft glow pulsing over each eye, at the exact
+       eye spots measured from the sprite art */
+    var eyeA=0.22+0.13*Math.sin(wt*3.1);
+    g.fillStyle='rgba(190,228,255,'+eyeA.toFixed(3)+')';
+    g.beginPath(); g.arc(cx-w/2+0.378*w,top+0.250*h,7,0,7); g.fill();
+    g.beginPath(); g.arc(cx-w/2+0.621*w,top+0.262*h,7,0,7); g.fill();
+    /* drifting mist wisps curling off the body: deterministic from e.t,
+       no state needed. They rise from the base, swell, and fade. */
+    for(var p=0;p<8;p++){
+      var cyc=3.5, ph=(((wt+p*0.7)%cyc)+cyc)%cyc/cyc;
+      var px=cx+Math.sin(p*2.399+wt*0.9)*w*0.42*(0.4+0.6*ph);
+      var py=cy+10-ph*h*0.85;
+      var pr=2+3*ph, pa=0.28*Math.sin(ph*Math.PI);
+      g.fillStyle='rgba(200,228,255,'+pa.toFixed(3)+')';
+      g.beginPath(); g.arc(px,py,pr,0,7); g.fill();
+    }
+  } else {
     if(e.hitT>0) g.filter='brightness(1.8)';
     g.fillStyle='#7a9ab8'; g.beginPath(); g.ellipse(e.x,e.y-10,h*0.35,h*0.28,0,0,7); g.fill();
     g.fillStyle='#b8d8ff'; g.beginPath(); g.arc(e.x-12,e.y-22,3,0,7); g.arc(e.x+12,e.y-22,3,0,7); g.fill();
@@ -3936,10 +4199,31 @@ function drawShadow(g,e){
   var h=150, alpha=1;
   if(e.dying){ var k=Math.max(0,e.dieT/2.4); alpha=k; h=150*(0.7+0.3*k); }
   var w=h*1.012;
+  /* v40: two-frame animation — frame A (sword down, standing) and frame B
+     (sword raised high, lunging, head turned). While he chases, the frames
+     cycle at 2 steps a second, a slow deliberate stride; when he stands
+     within striking distance of the hero he holds frame B, sword raised.
+     He also faces the hero: the frames mirror when the hero is on his left,
+     like the other enemies' left-flip. Sticky with a dead zone, so he does
+     not flicker when the hero crosses directly under or above him, and so
+     he keeps facing the hero while standing still (e.dir only updates
+     while he moves). */
+  var phase=0;
+  if(!e.dying){
+    if(e.moving) phase=Math.floor((e.walkT||0)*2)%2;
+    else if(player&&Math.abs(player.x-e.x)<110&&Math.abs(player.y-e.y)<110) phase=1;
+  }
+  var key=phase?'shadow_knight_b':'shadow_knight';
+  if(player){
+    if(player.x<e.x-24) e.faceLeft=true;
+    else if(player.x>e.x+24) e.faceLeft=false;
+  }
+  var flip=!!e.faceLeft;
   g.save(); g.globalAlpha=alpha;
   if(e.hitT>0) g.filter='brightness(1.8)';
   /* the art is centered on (x,y), so anchor its bottom at the boss's feet */
-  var ok=drawArtCenter(g,'shadow_knight',e.x,e.y-h/2,w);
+  var ok=drawArtCFlip(g,key,e.x,e.y-h/2,w,flip);
+  if(!ok) ok=drawArtCFlip(g,'shadow_knight',e.x,e.y-h/2,w,flip);
   if(!ok){
     g.fillStyle='#14141f'; g.beginPath(); g.ellipse(e.x,e.y-10,h*0.35,h*0.28,0,0,7); g.fill();
     g.fillStyle='#ffd97a'; g.beginPath(); g.arc(e.x-12,e.y-22,3,0,7); g.arc(e.x+12,e.y-22,3,0,7); g.fill();
@@ -4114,11 +4398,45 @@ function drawWorld(g,screenId,ox,oy,drawDynamics){
     g.fillStyle='#c9a86a'; g.beginPath(); g.ellipse(d.x,d.y-3,10,5,0,0,7); g.fill();
     g.fillStyle='#8a6f3f'; g.fillRect(d.x-2,d.y-8,4,4);
   });
-  /* the Old Terminal's screen, lit once Unit-7's memories are restored */
-  if(screenId==='rterminal'&&G&&(G.terminal==='found'||G.terminal==='done')){
-    var tg=.5+Math.sin(Date.now()/300)*.2;
-    g.fillStyle='rgba(120,220,255,'+tg*.5+')'; g.fillRect(420,115,120,155);
-    g.fillStyle='rgba(180,240,255,.85)'; g.fillRect(432,140,96,4); g.fillRect(432,165,70,4); g.fillRect(432,190,84,4);
+  /* the Old Terminal's screen: real old-world UI once Unit-7's memories
+     are restored — title, a five-realms map, and status readouts. Before
+     the restart the screen stays dark apart from a faint standby blink. */
+  if(screenId==='rterminal'&&G){
+    if(G.terminal==='found'||G.terminal==='done'){
+      var tg=.5+Math.sin(Date.now()/300)*.2;
+      g.fillStyle='rgba(120,220,255,'+(tg*.55)+')'; g.fillRect(420,115,120,155);
+      /* title */
+      g.fillStyle='rgba(220,245,255,.95)'; g.font='bold 13px Georgia'; g.textAlign='center';
+      g.fillText('UNIT-7',480,136);
+      g.fillStyle='rgba(180,240,255,.6)'; g.fillRect(436,142,88,1);
+      /* five-realms map: the Remnant at the center, the four realms around it */
+      var mx=480,my=172;
+      g.strokeStyle='rgba(180,240,255,.7)'; g.lineWidth=1;
+      g.beginPath(); g.moveTo(mx,my); g.lineTo(mx,my-18); g.moveTo(mx,my); g.lineTo(mx-18,my); g.moveTo(mx,my); g.lineTo(mx+18,my); g.moveTo(mx,my); g.lineTo(mx,my+18); g.stroke();
+      g.fillStyle='#e8f4ff'; g.beginPath(); g.arc(mx,my-18,3,0,7); g.fill();
+      g.fillStyle='#7fae62'; g.beginPath(); g.arc(mx-18,my,3,0,7); g.fill();
+      g.fillStyle='#d8b06a'; g.beginPath(); g.arc(mx+18,my,3,0,7); g.fill();
+      g.fillStyle='#8fce7a'; g.beginPath(); g.arc(mx,my+18,3,0,7); g.fill();
+      g.fillStyle='#ffd97a'; g.beginPath(); g.arc(mx,my,4.5,0,7); g.fill();
+      g.fillStyle='rgba(220,245,255,.85)'; g.font='7px Georgia';
+      g.fillText('FIVE REALMS',480,202);
+      /* status readouts */
+      g.font='9px Georgia'; g.textAlign='left';
+      g.fillStyle='rgba(220,245,255,.92)';
+      g.fillText('MEMORY RESTORED',432,218);
+      g.fillText('POWER 100%',432,231);
+      g.fillText('UNIT-7 ONLINE',432,244);
+      /* memory bar */
+      g.strokeStyle='rgba(180,240,255,.8)'; g.strokeRect(432,250,96,7);
+      g.fillStyle='rgba(120,220,255,.85)'; g.fillRect(433,251,94,5);
+      /* blinking cursor after the last readout */
+      if(Math.floor(Date.now()/500)%2===0){ g.fillStyle='rgba(220,245,255,.9)'; g.fillRect(508,238,4,7); }
+      g.textAlign='center';
+    } else {
+      /* dark until restarted: a faint amber standby blink, nothing more */
+      var sb=.12+.1*Math.sin(Date.now()/600);
+      g.fillStyle='rgba(255,190,80,'+sb+')'; g.beginPath(); g.arc(532,262,2.5,0,7); g.fill();
+    }
   }
   /* the sleeping robot's eyes, glowing amber once it wakes */
   if(screenId==='rrobot'&&G&&(G.robot==='woken'||G.robot==='done')){
@@ -4154,16 +4472,16 @@ function drawWorld(g,screenId,ox,oy,drawDynamics){
   /* lantern oil: a sealed flask, glowing amber */
   oilHere.forEach(function(o){
     g.fillStyle='rgba(255,180,60,'+(0.3+Math.sin(Date.now()/300)*0.15)+')'; g.beginPath(); g.arc(o.x,o.y,24,0,7); g.fill();
-    g.fillStyle='#8a6a2a'; g.fillRect(o.x-3,o.y-18,6,8);
-    g.fillStyle='#e8a83a'; g.beginPath(); g.ellipse(o.x,o.y,11,14,0,0,7); g.fill();
-    g.fillStyle='#f8d878'; g.beginPath(); g.ellipse(o.x,o.y-3,6,8,0,0,7); g.fill();
+    var lo=sceneryImgs['lantern_oil'];
+    if(lo&&lo.complete&&lo.naturalWidth){ g.drawImage(lo,o.x-17,o.y-34,34,61); }
+    else { g.fillStyle='#8a6a2a'; g.fillRect(o.x-3,o.y-18,6,8); g.fillStyle='#e8a83a'; g.beginPath(); g.ellipse(o.x,o.y,11,14,0,0,7); g.fill(); g.fillStyle='#f8d878'; g.beginPath(); g.ellipse(o.x,o.y-3,6,8,0,0,7); g.fill(); }
   });
   /* dry blanket: folded, dry as a bone */
   blanketHere.forEach(function(b){
     g.fillStyle='rgba(255,220,140,'+(0.3+Math.sin(Date.now()/300)*0.15)+')'; g.beginPath(); g.arc(b.x,b.y,24,0,7); g.fill();
-    g.fillStyle='#a88a5a'; g.fillRect(b.x-16,b.y-10,32,20);
-    g.fillStyle='#c8a878'; g.fillRect(b.x-16,b.y-10,32,8);
-    g.fillStyle='#8a6a3a'; g.fillRect(b.x-16,b.y-2,32,2);
+    var bl=sceneryImgs['blanket'];
+    if(bl&&bl.complete&&bl.naturalWidth){ g.drawImage(bl,b.x-28,b.y-22,56,44); }
+    else { g.fillStyle='#a88a5a'; g.fillRect(b.x-16,b.y-10,32,20); g.fillStyle='#c8a878'; g.fillRect(b.x-16,b.y-10,32,8); g.fillStyle='#8a6a3a'; g.fillRect(b.x-16,b.y-2,32,2); }
   });
   /* bright lights: the swamp lights, gathered thick */
   lightsHere.forEach(function(l){
@@ -4234,18 +4552,21 @@ function drawWorld(g,screenId,ox,oy,drawDynamics){
     } else if(p.kind==='waterskin'){
       /* the empty waterskin at the Old Well, glowing so the hero can spot it */
       g.fillStyle='rgba(120,200,220,'+(0.3+Math.sin(Date.now()/300)*0.15)+')'; g.beginPath(); g.arc(p.x,p.y,24,0,7); g.fill();
-      g.fillStyle='#4f9a8a'; g.beginPath(); g.ellipse(p.x,p.y,12,15,0,0,7); g.fill();
-      g.fillStyle='#2a6a5e'; g.fillRect(p.x-3,p.y-18,6,6);
+      var ws=sceneryImgs['waterskin'];
+      if(ws&&ws.complete&&ws.naturalWidth){ g.drawImage(ws,p.x-27,p.y-24,54,48); }
+      else { g.fillStyle='#4f9a8a'; g.beginPath(); g.ellipse(p.x,p.y,12,15,0,0,7); g.fill(); g.fillStyle='#2a6a5e'; g.fillRect(p.x-3,p.y-18,6,6); }
     } else if(p.kind==='cell'){
       /* the spare power cell in the Machine Gardens, glowing green among the flowers */
       g.fillStyle='rgba(120,255,170,'+(0.3+Math.sin(Date.now()/300)*0.15)+')'; g.beginPath(); g.arc(p.x,p.y,24,0,7); g.fill();
-      g.fillStyle='#2a6a4a'; rr(g,p.x-12,p.y-9,24,18,3); g.fill();
-      g.fillStyle='#7dffaa'; g.fillRect(p.x-8,p.y-5,16,4); g.fillRect(p.x-8,p.y+2,10,4);
+      var pc=sceneryImgs['power_cell'];
+      if(pc&&pc.complete&&pc.naturalWidth){ g.drawImage(pc,p.x-32,p.y-12,64,23); }
+      else { g.fillStyle='#2a6a4a'; rr(g,p.x-12,p.y-9,24,18,3); g.fill(); g.fillStyle='#7dffaa'; g.fillRect(p.x-8,p.y-5,16,4); g.fillRect(p.x-8,p.y+2,10,4); }
     } else if(p.kind==='battery'){
       /* the last battery in the Power Core, glowing gold */
       g.fillStyle='rgba(255,190,80,'+(0.3+Math.sin(Date.now()/300)*0.15)+')'; g.beginPath(); g.arc(p.x,p.y,24,0,7); g.fill();
-      g.fillStyle='#8a6a2a'; rr(g,p.x-9,p.y-13,18,26,3); g.fill();
-      g.fillStyle='#ffd97a'; g.fillRect(p.x-5,p.y-8,10,6); g.fillRect(p.x-5,p.y+1,10,3);
+      var bt=sceneryImgs['battery'];
+      if(bt&&bt.complete&&bt.naturalWidth){ g.drawImage(bt,p.x-16,p.y-35,32,70); }
+      else { g.fillStyle='#8a6a2a'; rr(g,p.x-9,p.y-13,18,26,3); g.fill(); g.fillStyle='#ffd97a'; g.fillRect(p.x-5,p.y-8,10,6); g.fillRect(p.x-5,p.y+1,10,3); }
     }
   });
   /* village girl chest */
@@ -4535,7 +4856,7 @@ function tryInteract(){
     return;
   }
   for(i=0;i<npcs.length;i++){ n=npcs[i]; if(dist(player.x,player.y,n.x,n.y)<54){ talkTo(n); return; } }
-  if(curScreen==='mdoor'&&dist(player.x,player.y,480,220)<70){ if(hasKey('master')){ if(!G.doorOpen){ G.doorOpen=true; persist(); toast('The Master Key turns in the lock. The Sealed Door grinds open \u2014 the way into The Remnant is open.'); } else toast('The Sealed Door stands open. The way into The Remnant waits.'); } else toast('The Sealed Door. It needs the Master Key.'); return; }
+  if(curScreen==='mdoor'&&dist(player.x,player.y,480,220)<70){ if(hasKey('master')){ if(!G.doorOpen){ G.doorOpen=true; delete bgCache['mdoor']; /* v40: rebuild the cached mdoor screen (art + solids) with the doorway open */ persist(); SFX.door(); toast('The Master Key turns in the lock. The Sealed Door grinds open \u2014 the way into The Remnant is open.'); } else toast('The Sealed Door stands open. The way into The Remnant waits.'); } else toast('The Sealed Door. It needs the Master Key.'); return; }
   if(curScreen==='msunk'&&!G.sunkenRelic&&dist(player.x,player.y,480,330)<70){ G.sunkenRelic=true; G.coins+=50; SFX.chest(); persist(); updateHUD(); showItemFind(CHARM_IMG.coin,'You found a sunken relic in the shrine! 50 coins.'); return; }
   if(curScreen==='village'&&dist(player.x,player.y,854,215)<56){ openShop('store'); return; }
   var csp=(CHARM_SPOTS[curScreen]||[]);
@@ -4661,15 +4982,15 @@ function rangedDamage(){ return Math.max(1,(G.weaponTier||1)-1); }
 function doRanged(){
   if(!inGame||dlgOpen||itemOpen||paused||trans||shopOpen||mazeOpen||gameOpen) return;
   audioInit();
-  if(!G.sidearm){
-    if(HEROES[G.hero].id==='mage') toast('Your staff strikes near and far \u2014 you need no second weapon.');
-    else if(HEROES[G.hero].id==='bow') toast('Earn the Hunter\u2019s Bow from Renn to fight from a distance.');
+  var isMage=HEROES[G.hero].id==='mage';
+  if(!G.sidearm&&!isMage){
+    if(HEROES[G.hero].id==='bow') toast('Earn the Hunter\u2019s Bow from Renn to fight from a distance.');
     else toast('No long-range weapon yet \u2014 Captain Renn can help you earn one.');
     return;
   }
   if(player.rangedT>0) return;
   var sa=sidearmOf();
-  if(G.diff!=='Easy'){
+  if(!isMage&&G.diff!=='Easy'){
     if((G.sidearmAmmo||0)<=0){ toast('Out of '+sa.ammo.toLowerCase()+' \u2014 '+(G.diff==='Medium'?'rest at a shrine to refill.':'buy more at Renn\u2019s Armory.')); return; }
     G.sidearmAmmo--;
   }
@@ -4677,7 +4998,7 @@ function doRanged(){
   var dx=0,dy=0;
   if(player.dir==='up') dy=-1; else if(player.dir==='down') dy=1;
   else if(player.dir==='left') dx=-1; else dx=1;
-  projectiles.push({x:player.x+dx*26,y:player.y+dy*26,dx:dx,dy:dy,kind:sa.proj,life:.85,spin:0});
+  projectiles.push({x:player.x+dx*26,y:player.y+dy*26,dx:dx,dy:dy,kind:isMage?'bolt':sa.proj,life:.85,spin:0});
   updateHUD(); persist();
 }
 function updateProjectiles(dt){
@@ -4714,6 +5035,11 @@ function drawProjectile(g,p){
   } else if(p.kind==='dagger'){
     g.fillStyle='#dfe8f0'; g.beginPath(); g.moveTo(14,0); g.lineTo(2,-4); g.lineTo(-6,0); g.lineTo(2,4); g.closePath(); g.fill();
     g.strokeStyle='#8a6d2f'; g.lineWidth=3; g.beginPath(); g.moveTo(-6,0); g.lineTo(-13,0); g.stroke();
+  } else if(p.kind==='bolt'){
+    /* mage staff bolt: glowing violet orb with a bright core, trail behind */
+    g.fillStyle='rgba(168,120,255,.45)'; g.beginPath(); g.arc(-8,0,9,0,Math.PI*2); g.fill();
+    g.fillStyle='#c9a8ff'; g.beginPath(); g.arc(0,0,7,0,Math.PI*2); g.fill();
+    g.fillStyle='#ffffff'; g.beginPath(); g.arc(2,0,3.5,0,Math.PI*2); g.fill();
   } else { /* axe: spins as it flies */
     g.rotate(p.spin);
     g.strokeStyle='#8a6d2f'; g.lineWidth=4; g.beginPath(); g.moveTo(-10,-10); g.lineTo(10,10); g.stroke();
@@ -4819,6 +5145,7 @@ function finishShadow(e){
 /* When all four realm keys are collected, they fly together, spin, flash,
    burst into embers, and become the Master Key. */
 var combineActive=false, combineT=0, combineEmbers=[], combineImgCache={};
+var combineSnd={}; /* v40: which combine beat sounds have fired this run */
 var COMBINE_KEYS=['meadow','thorn','dust','peak'];
 var COMBINE_SPRITES={meadow:MEADOW_KEY_SPRITE,thorn:THORN_KEY_SPRITE,dust:DUST_KEY_SPRITE,peak:PEAK_KEY_SPRITE};
 var COMBINE_ASPECT={meadow:0.398,thorn:0.348,dust:0.477,peak:0.412,master:0.442};
@@ -4833,8 +5160,8 @@ function masterKeyImgGet(){
 }
 function playMasterKeyCombine(){
   if(combineActive||G.masterMade) return;
-  combineActive=true; combineT=0; combineEmbers=[];
-  SFX.fanfare();
+  combineActive=true; combineT=0; combineEmbers=[]; combineSnd={};
+  SFX.combineChime(); /* v40 beat 1 at t=0: real chime (synth chime if the file fails) */
 }
 function closeMasterKeyCombine(){
   if(!combineActive) return;
@@ -4851,6 +5178,12 @@ function checkMasterKeyCombine(){
 function drawMasterKeyCombine(g,dt){
   combineT+=dt;
   var t=combineT, cx=W/2, cy=H/2;
+  /* v40: layered real sounds synced to the beats (combineT thresholds, so
+     each sound lands on its visual beat; dt is clamped to 0.05, so a beat
+     fires within ~50ms of its time). Flags stop re-fires. */
+  if(t>=1.2&&!combineSnd.spin){ combineSnd.spin=true; SFX.combineSpin(); }
+  if(t>=1.8&&!combineSnd.burst){ combineSnd.burst=true; SFX.combineBurst(); }
+  if(t>=1.9&&!combineSnd.triumph){ combineSnd.triumph=true; SFX.combineTriumph(); }
   /* dark backdrop */
   g.fillStyle='rgba(8,8,16,'+Math.min(.92,t*1.2)+')'; g.fillRect(0,0,W,H);
   /* four keys fly in from the corners, spinning */
@@ -4966,6 +5299,7 @@ function render(dt){
   drawWorld(ctx,curScreen,0,0,true);
   if(combineActive) drawMasterKeyCombine(ctx,dt);
 }
+var doorShutToastT=0; /* v40: throttle for the shut-door push message */
 function startTransition(dir){
   var sc=SCREENS[curScreen];
   var dc=dir==='left'?-1:dir==='right'?1:0, dr=dir==='up'?-1:dir==='down'?1:0;
@@ -4973,8 +5307,19 @@ function startTransition(dir){
   if(!nid) return false;
   /* Pell's ferry: the Black Water is too deep to wade south until his lantern burns again */
   if(curScreen==='mwater'&&dir==='down'&&G&&G.lantern!=='done'){ toast('The Black Water is too deep. Pell\u2019s ferry is the only way across.'); return false; }
-  /* The Sealed Door: the way into The Remnant stays shut until the Master Key turns it */
-  if(curScreen==='mdoor'&&dir==='down'&&G&&!G.doorOpen){ toast('The Sealed Door stands shut. Press E at the door to turn the Master Key.'); return false; }
+  /* The Sealed Door (v40): go IN the door — walk north through the doorway at the top
+     of the screen to enter The Remnant. The way south is sealed; the door is the
+     only way in. (Grid south of mdoor is rgate itself, so "normal grid movement"
+     south would still enter the Remnant — hence sealed, like mshrine's south exit.) */
+  if(curScreen==='mdoor'&&dir==='up'&&G&&player.x>432&&player.x<528){
+    if(!G.doorOpen){ toast('The Sealed Door stands shut. Press E at the door to turn the Master Key.'); return false; }
+    trans={from:curScreen,to:'rgate',dir:'up',t:0,started:Date.now()};
+    return true;
+  }
+  if(curScreen==='mdoor'&&dir==='down'&&G){
+    if(!G.doorOpen){ toast('The Sealed Door stands shut. Press E at the door to turn the Master Key.'); return false; }
+    toast('The way south is sealed. The Remnant lies beyond the Sealed Door.'); return false;
+  }
   /* The Remnant's only way in or out is the Gate: the Halls do not connect to the swamp shrine */
   if(curScreen==='rhalls'&&dir==='up'){ toast('The way back to the swamp is sealed. The Gate is the only way out.'); return false; }
   if(curScreen==='mshrine'&&dir==='down'){ toast('The way south is sealed. The Remnant lies beyond the Sealed Door.'); return false; }
@@ -5011,10 +5356,16 @@ function update(dt){
     var wedged=collide(player.x,player.y); /* if a knockback left the hero inside a solid, always let him walk out */
     if(wedged||!collide(nx,player.y)) player.x=nx;
     if(wedged||!collide(player.x,ny)) player.y=ny;
+    maybeStepSound(); /* v40: terrain step sounds, throttled inside */
   }
   if(player.atkT>0) player.atkT-=dt;
   if(player.rangedT>0) player.rangedT-=dt;
   if(player.invuln>0) player.invuln-=dt;
+  /* v40: pushing up against the shut Sealed Door shows the shut message (the solid
+     stops the hero before the screen edge, so the edge check alone never fires it) */
+  if(curScreen==='mdoor'&&G&&!G.doorOpen&&(keys['arrowup']||keys['w'])&&player.x>380&&player.x<580&&player.y>200&&player.y<250){
+    if(Date.now()-doorShutToastT>3000){ doorShutToastT=Date.now(); toast('The Sealed Door stands shut. Press E at the door to turn the Master Key.'); }
+  }
   /* edges */
   var M=14;
   if(player.x<M){ if(!startTransition('left')) player.x=M; }
@@ -5032,7 +5383,52 @@ function update(dt){
     e.t+=dt; if(e.hitT>0) e.hitT-=dt;
     var d=dist(player.x,player.y,e.x,e.y);
     var vx=0,vy=0, spd=0;
-    if(d<(e.boss?260:230)&&d>30){ vx=(player.x-e.x)/d; vy=(player.y-e.y)/d; spd=e.boss?78:(e.spd||62); e.moving=true; }
+    if(e.boss&&e.bossId==='wraith'&&!e.dying){
+      /* Storm Wraith: it springs instead of gliding. Roam the arena, wind up
+         in place so the lunge can be seen coming, swoop fast at where the
+         hero stood when the wind-up ended, then pause to recover. The hero
+         can dodge by moving during the wind-up. HP and damage are untouched. */
+      if(e.wraithState===undefined){ e.wraithState='roam'; e.wraithT=2+Math.random()*1.5; e.wraithAng=Math.random()*Math.PI*2; }
+      e.wraithT-=dt;
+      if(e.wraithState==='roam'){
+        if(e.x<110||e.x>W-110||e.y<110||e.y>H-110) e.wraithAng=Math.atan2(H/2-e.y,W/2-e.x)+(Math.random()-0.5)*0.8;
+        else if(Math.random()<dt*0.5) e.wraithAng=Math.random()*Math.PI*2;
+        vx=Math.cos(e.wraithAng); vy=Math.sin(e.wraithAng); spd=55; e.moving=true;
+        if(e.wraithT<=0){ e.wraithState='telegraph'; e.wraithT=0.55; }
+      } else if(e.wraithState==='telegraph'){
+        e.moving=false;
+        e.wraithTX=player.x; e.wraithTY=player.y;
+        if(e.wraithT<=0){
+          var sd=dist(e.wraithTX,e.wraithTY,e.x,e.y)||1;
+          e.wraithDX=(e.wraithTX-e.x)/sd; e.wraithDY=(e.wraithTY-e.y)/sd;
+          e.wraithState='swoop'; e.wraithT=0.5;
+        }
+      } else if(e.wraithState==='swoop'){
+        vx=e.wraithDX; vy=e.wraithDY; spd=460; e.moving=true;
+        if(e.wraithTrailT===undefined) e.wraithTrailT=0;
+        e.wraithTrailT-=dt;
+        if(e.wraithTrailT<=0){ burst(e.x,e.y-40,1,['#b8d8ff','#7a9ab8']); e.wraithTrailT=0.06; }
+        if(e.wraithT<=0){ e.wraithState='recover'; e.wraithT=0.9; }
+      } else { /* recover */
+        e.moving=false;
+        if(e.wraithT<=0){ e.wraithState='roam'; e.wraithT=2+Math.random()*1.5; e.wraithAng=Math.random()*Math.PI*2; }
+      }
+      /* Arm gestures: the arms rise in the wind-up, thrust forward along
+         the swoop, and hang swaying while roaming. Angles are smoothed
+         toward each state's target (shortest path around the circle) so
+         the gestures flow instead of snapping. Screen coords: 0 = right,
+         positive = clockwise. */
+      if(e.armAngR===undefined){ e.armAngR=1.15; e.armAngL=Math.PI-1.15; }
+      var aTR, aTL, aRate=4;
+      if(e.wraithState==='telegraph'){ aTR=-1.05; aTL=Math.PI+1.05; aRate=8; }
+      else if(e.wraithState==='swoop'){ var ba=Math.atan2(e.wraithDY||0,e.wraithDX||1); aTR=ba-0.5; aTL=ba+0.5; aRate=7; }
+      else { var aSw=0.12*Math.sin(e.t*1.3); aTR=1.15+aSw; aTL=Math.PI-1.15-aSw; aRate=3.5; }
+      var aDR=((aTR-e.armAngR+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+      var aDL=((aTL-e.armAngL+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+      e.armAngR+=aDR*Math.min(1,aRate*dt);
+      e.armAngL+=aDL*Math.min(1,aRate*dt);
+    }
+    else if(d<(e.boss?260:230)&&d>30){ vx=(player.x-e.x)/d; vy=(player.y-e.y)/d; spd=e.boss?78:(e.spd||62); e.moving=true; }
     else {
       /* wander: pause, then walk a fresh heading at a varied pace */
       if(e.wanderT===undefined){ e.wanderState='pause'; e.wanderT=0.5+Math.random()*1.5; }
@@ -5498,7 +5894,7 @@ function enterGame(fromCutscene){
   updateHUD(); drawMinimap(); fitCanvas();
 }
 /* GAME_VERSION — bump on every update; shows tiny in the bottom-right of the splash screen. */
-var GAME_VERSION='V39';
+var GAME_VERSION='V40';
 try{ $('splashVersion').textContent=GAME_VERSION; }catch(e){}
 /* Splash (v14): ember artwork from the opening cutscene; Start goes to the slot screen. */
 try{ if(window.PANELS && PANELS[4]) $('splashImg').src=PANELS[4].img; }catch(e){}
