@@ -2103,7 +2103,7 @@ function noiseBurst(t0,dur,vol,fFrom,fTo){
    directly like the voice clips/music. Falls back to the synth versions if
    the files are unreachable (sfxFilesFailed) or playback is blocked, so the
    game never goes silent. */
-var SFX_BASE='https://remnant-sfx.netlify.app/sfx/';
+var SFX_BASE='https://ejyoungr-hash.github.io/remnant-audio/sfx/';
 var sfxFilesFailed=false;
 function playSfxFile(name, fallback){
   if(!SETTINGS.sfx) return;
@@ -2458,7 +2458,7 @@ var MIST_BASS=[73,0,0,0, 87,0,0,0, 73,0,0,0, 65,0,0,0];
 var REMNANT_MELODY=[147,0,0,0, 175,0,0,0, 220,0,0,0, 262,0,0,0, 220,0,0,0, 175,0,0,0, 147,0,0,0, 0,0,0,0];
 var REMNANT_BASS=[55,0,0,0, 65,0,0,0, 55,0,0,0, 49,0,0,0];
 /* Hosted MP3 music (v35): soft realm tracks on Netlify; the synth melodies above stay as the offline fallback */
-var MUSIC_BASE='https://remnant-music.netlify.app/music/';
+var MUSIC_BASE='https://ejyoungr-hash.github.io/remnant-audio/music/';
 var MUSIC_TRACKS={meadow:'meadowlands.mp3',thornwood:'thornwood.mp3',dustfall:'dustfall.mp3',whitepeak:'whitepeak.mp3',mistmire:'mistmire.mp3',remnant:'remnant.mp3'};
 var musicAudio=null, musicSrc=null, musicFailed=false, musicConnected=false;
 function updateMusicTrack(){
@@ -8615,7 +8615,7 @@ function enterGame(fromCutscene){
   updateHUD(); drawMinimap(); fitCanvas();
 }
 /* GAME_VERSION — bump on every update; shows tiny in the bottom-right of the splash screen. */
-var GAME_VERSION='V45';
+var GAME_VERSION='V46';
 try{ $('splashVersion').textContent=GAME_VERSION; }catch(e){}
 /* Splash (v14): ember artwork from the opening cutscene; Start goes to the slot screen. */
 try{ if(window.PANELS && PANELS[4]) $('splashImg').src=PANELS[4].img; }catch(e){}
