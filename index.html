@@ -102,10 +102,20 @@
   #coinRow { margin-top:5px; display:flex; align-items:center; gap:6px; font-size:16px; color:#ffe9a8; text-shadow:0 1px 3px #000; }
   .coin-ic { width:15px;height:15px;border-radius:50%; background:radial-gradient(circle at 38% 34%, #fff0b3, #f5c542 55%, #b8860b); border:1px solid #8a6d2f; display:inline-block; }
   #keyRow { margin-top:3px; font-size:14px; color:#cfd9ee; text-shadow:0 1px 3px #000; min-height:18px;}
-  /* v39: quest list is a vertical panel down the left side, one quest per line */
-  #questRow { margin-top:3px; font-size:13px; color:#ffe9a8; text-shadow:0 1px 3px #000; max-width:230px; }
-  #questRow .qTitle { color:#ffd97a; font-weight:700; letter-spacing:.08em; font-size:12px; margin-bottom:2px; }
-  #questRow .qItem { display:block; margin-bottom:2px; line-height:1.35; }
+  /* v44: quest guidance is a real left-side panel (dark backing so it stays
+     readable over the phone letterbox and bright scenery), one quest per
+     line, completed quests checked, next step marked NEXT. */
+  #questRow { margin-top:6px; font-size:12.5px; color:#f5efdb; width:min(252px,58vw); max-height:calc(100vh - 118px); overflow:hidden; background:rgba(8,12,24,.82); border:1px solid rgba(201,164,74,.75); border-radius:9px; padding:7px 9px 8px; box-shadow:0 3px 14px rgba(0,0,0,.45); }
+  #questRow .qTitle { color:#ffd97a; font-weight:700; letter-spacing:.08em; font-size:12px; text-transform:uppercase; margin-bottom:4px; }
+  #questRow .qItem { display:block; margin:0 -4px 2px; padding:2px 4px; line-height:1.32; border-radius:5px; color:#d8e0f2; }
+  #questRow .qItem.done { color:#9fd68a; }
+  #questRow .qItem.done .qMark { color:#7ed957; font-weight:700; }
+  #questRow .qItem.next { color:#fff7dd; background:rgba(138,109,47,.38); box-shadow:inset 3px 0 0 #ffd97a; }
+  #questRow .qNext { display:inline-block; background:#ffd97a; color:#3a2a08; font-weight:700; font-size:10px; letter-spacing:.06em; border-radius:4px; padding:1px 5px; margin-right:5px; vertical-align:1px; }
+  @media (max-height:500px) {
+    #questRow { width:min(216px,40vw); font-size:11.5px; max-height:calc(100vh - 96px); padding:6px 8px; }
+    #questRow .qItem { line-height:1.25; }
+  }
   #minimap { position:absolute; top:10px; right:12px; z-index:20; background:rgba(8,12,24,.75); border:1px solid #4a6394; border-radius:6px; padding:4px; pointer-events:none;}
   #screenFlash { position:absolute; top:16%; left:0; right:0; text-align:center; z-index:22; pointer-events:none; opacity:0; transition:opacity .4s; }
   #screenFlash .nm { font-size:clamp(26px,5vw,42px); color:#fff7dd; letter-spacing:.12em; text-shadow:0 2px 14px rgba(0,0,0,.8), 0 0 30px rgba(255,170,60,.4); }
@@ -393,6 +403,188 @@
   /* brief controls reference, always visible under the CONTROLS button */
   #ctrlHelp { pointer-events:none; text-align:right; font-size:10px; line-height:1.55; color:#f2e8c9; background:rgba(20,30,55,.55); border:1px solid rgba(159,178,216,.35); border-radius:8px; padding:5px 8px; max-width:190px; }
   #ctrlHelp b { color:#ffd97a; font-weight:600; }
+  /* Touch players get touch wording in How to Play; desktop keeps key names. */
+  .touch-controls { display:none; }
+  body.phone .touch-controls { display:block; }
+  body.phone .kb-controls { display:none; }
+  /* v44 phone portrait: use the letterbox as designed HUD/control bands.
+     The 960x640 canvas stays full-width (the largest uncropped size in
+     portrait); nothing floats over the play area. Desktop keeps the
+     original overlay layout above; phone landscape uses side rails below. */
+  @media (orientation:portrait) and (max-width:700px) {
+    body.phone #gameView { padding:0; overflow:hidden; }
+    body.phone #stageWrap {
+      display:grid; width:100%; height:100%;
+      grid-template-columns:minmax(0,1fr) 100px;
+      grid-template-rows:auto auto auto auto minmax(0,1fr) auto auto minmax(0,1fr) auto;
+      grid-template-areas:
+        "embers minimap"
+        "coins minimap"
+        "keys minimap"
+        "actions actions"
+        ". ."
+        "canvas canvas"
+        "quest quest"
+        ". ."
+        "touch touch";
+      align-content:stretch; justify-content:stretch;
+      gap:6px 8px;
+      padding:max(8px, env(safe-area-inset-top)) 0 max(8px, env(safe-area-inset-bottom));
+      background:linear-gradient(180deg,#0a1224 0%,#060a14 34%,#060a14 72%,#0a1224 100%);
+    }
+    body.phone #hud { display:contents; }
+    body.phone #embers { grid-area:embers; margin:2px 0 0 10px; align-self:end; }
+    body.phone .ember-ic { width:17px; height:17px; }
+    body.phone #coinRow { grid-area:coins; margin:0 0 0 10px; font-size:15px; align-self:center; }
+    body.phone #keyRow {
+      grid-area:keys; margin:0 0 0 10px; min-height:0; align-self:start;
+      font-size:12.5px; line-height:1.32; overflow-wrap:anywhere;
+    }
+    body.phone #minimap {
+      position:static; grid-area:minimap; justify-self:end; align-self:start;
+      width:92px; height:92px; margin-right:8px; padding:3px;
+    }
+    body.phone #topBtns {
+      position:static; grid-area:actions; display:grid;
+      grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px;
+      margin:0 8px; align-items:stretch;
+    }
+    body.phone #topBtns #tbFull { font-size:10.5px; letter-spacing:.02em; white-space:nowrap; }
+    body.phone #topBtns button,
+    body.phone #topBtns #tbControls {
+      width:auto; min-width:0; height:44px; min-height:44px; padding:0 4px;
+      border-radius:10px; font-size:11px; letter-spacing:.06em;
+    }
+    body.phone #tbPause2, body.phone #ctrlHelp { display:none !important; }
+    body.phone #gameCanvas {
+      grid-area:canvas; justify-self:center; align-self:start;
+      max-width:100vw; height:auto !important; box-shadow:0 8px 28px rgba(0,0,0,.55);
+    }
+    body.phone #questRow {
+      grid-area:quest; width:auto; max-width:none; max-height:27dvh;
+      margin:0 8px; padding:8px 10px; overflow:auto; pointer-events:auto;
+      font-size:13.5px;
+    }
+    body.phone #questRow .qTitle { font-size:12.5px; margin-bottom:5px; }
+    body.phone #questRow .qItem { margin-bottom:3px; padding:4px 6px; line-height:1.35; }
+    body.phone #touchUI {
+      position:static; grid-area:touch; display:flex; align-self:end;
+      min-height:132px; padding:2px 10px 0;
+    }
+    body.phone #stick { width:112px; height:112px; flex:0 0 auto; }
+    body.phone #stickKnob { width:46px; height:46px; left:33px; top:33px; }
+    body.phone #touchBtns { grid-template-columns:repeat(2,58px); gap:8px; }
+    body.phone .tbtn { width:58px; height:58px; min-height:58px; }
+    body.phone .textbox {
+      width:calc(100vw - 16px); max-height:40dvh; overflow:auto;
+      bottom:calc(146px + env(safe-area-inset-bottom));
+    }
+    body.phone #dlgPortrait { width:76px; height:76px; }
+    body.phone #toast {
+      bottom:calc(150px + env(safe-area-inset-bottom));
+      width:max-content; max-width:calc(100vw - 24px);
+    }
+    body.phone #screenFlash { top:calc(25dvh - 8px); }
+  }
+  /* Short portrait phones: compact the bands so controls never clip. */
+  @media (orientation:portrait) and (max-width:700px) and (max-height:700px) {
+    body.phone #stageWrap { gap:4px 6px; }
+    body.phone #minimap { width:76px; height:76px; }
+    body.phone #keyRow { font-size:11.5px; }
+    body.phone #topBtns button, body.phone #topBtns #tbControls { height:40px; min-height:40px; }
+    body.phone #questRow { max-height:23dvh; font-size:12px; padding:6px 8px; }
+    body.phone #questRow .qItem { padding:2px 5px; line-height:1.28; }
+    body.phone #touchUI { min-height:112px; }
+    body.phone #stick { width:98px; height:98px; }
+    body.phone #stickKnob { width:42px; height:42px; left:28px; top:28px; }
+    body.phone #touchBtns { grid-template-columns:repeat(2,52px); gap:7px; }
+    body.phone .tbtn { width:52px; height:52px; min-height:52px; }
+    body.phone .textbox { bottom:calc(124px + env(safe-area-inset-bottom)); }
+    body.phone #toast { bottom:calc(128px + env(safe-area-inset-bottom)); }
+    body.phone #screenFlash { top:146px; }
+  }
+  /* v44 phone landscape: HUD/quests/joystick in the left rail, minimap,
+     menu buttons and action buttons in the right rail, canvas between.
+     Nothing floats over the play area and no buttons stack or clip. */
+  @media (orientation:landscape) and (max-width:1100px) and (max-height:600px) {
+    body.phone #gameView { padding:0; overflow:hidden; }
+    body.phone #stageWrap {
+      display:grid; width:100%; height:100%;
+      grid-template-columns:176px minmax(0,1fr) 140px;
+      grid-template-rows:auto auto auto 120px minmax(0,1fr) 104px;
+      grid-template-areas:
+        "embers canvas minimap"
+        "coins canvas minimap"
+        "keys canvas minimap"
+        "quest canvas actions"
+        "quest canvas touchBtns"
+        "stick canvas touchBtns";
+      align-content:stretch; justify-content:stretch;
+      gap:4px 6px;
+      padding:max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+              max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      background:linear-gradient(90deg,#0a1224 0%,#060a14 24%,#060a14 76%,#0a1224 100%);
+    }
+    body.phone #hud, body.phone #touchUI { display:contents; }
+    body.phone #embers { grid-area:embers; margin-left:2px; align-self:center; }
+    body.phone .ember-ic { width:16px; height:16px; }
+    body.phone #coinRow { grid-area:coins; margin:0 0 0 2px; font-size:14px; align-self:center; }
+    body.phone #keyRow {
+      grid-area:keys; margin:0 0 0 2px; min-height:0; align-self:start;
+      font-size:11.5px; line-height:1.3; overflow-wrap:anywhere;
+    }
+    body.phone #questRow {
+      grid-area:quest; width:auto; max-width:none; max-height:none;
+      margin:0; padding:6px 8px; overflow:auto; pointer-events:auto;
+      font-size:11.5px; align-self:stretch;
+    }
+    body.phone #questRow .qTitle { font-size:11px; margin-bottom:3px; }
+    body.phone #questRow .qItem { margin-bottom:2px; padding:2px 5px; line-height:1.28; }
+    body.phone #stick {
+      grid-area:stick; justify-self:center; align-self:end;
+      width:104px; height:104px;
+    }
+    body.phone #stickKnob { width:42px; height:42px; left:31px; top:31px; }
+    body.phone #gameCanvas {
+      grid-area:canvas; justify-self:center; align-self:center;
+      max-width:100%; height:auto !important;
+      box-shadow:0 8px 28px rgba(0,0,0,.55);
+    }
+    body.phone #minimap {
+      position:static; grid-area:minimap; justify-self:center; align-self:start;
+      width:84px; height:84px; padding:3px;
+    }
+    body.phone #topBtns {
+      position:static; grid-area:actions; display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;
+      margin:0; align-items:stretch;
+    }
+    body.phone #topBtns button,
+    body.phone #topBtns #tbControls {
+      width:auto; min-width:0; height:38px; min-height:38px; padding:0 3px;
+      border-radius:9px; font-size:10px; letter-spacing:.04em;
+    }
+    body.phone #topBtns #tbFull {
+      grid-column:1 / -1; height:32px; min-height:32px;
+      font-size:10.5px; letter-spacing:.02em; white-space:nowrap;
+    }
+    body.phone #tbPause2, body.phone #ctrlHelp { display:none !important; }
+    body.phone #touchBtns {
+      grid-area:touchBtns; justify-self:center; align-self:end;
+      grid-template-columns:repeat(2,56px); gap:6px;
+    }
+    body.phone .tbtn { width:56px; height:56px; min-height:56px; }
+    body.phone .textbox {
+      width:min(680px, calc(100vw - 356px)); max-height:72dvh; overflow:auto;
+      bottom:max(10px, env(safe-area-inset-bottom));
+    }
+    body.phone #dlgPortrait { width:72px; height:72px; }
+    body.phone #toast {
+      bottom:max(14px, env(safe-area-inset-bottom));
+      width:max-content; max-width:calc(100vw - 372px);
+    }
+    body.phone #screenFlash { top:12px; }
+  }
   @media (prefers-reduced-motion: reduce) { * { animation-duration:.01s !important; } }
 </style>
 </head>
@@ -475,6 +667,7 @@
         <button id="tbMap">MAP</button>
         <button id="tbBag">BAG</button>
         <button id="tbControls">CONTROLS</button>
+        <button id="tbFull" type="button" aria-label="Enter full screen" aria-pressed="false" title="Full screen">&#9974; FULL</button>
         <div id="ctrlHelp">Move <b>WASD</b>/arrows &middot; Talk <b>E</b><br>Attack <b>Space</b>/<b>J</b> &middot; 2nd weapon <b>K</b> &middot; Special <b>F</b><br>Pause <b>Esc</b>/<b>P</b> &middot; Bag <b>I</b> &middot; Map <b>M</b> &middot; Journal <b>L</b></div>
         <button id="tbPause2">PAUSE</button>
       </div>
@@ -699,12 +892,13 @@
     <div class="panel modal-panel">
       <h2>How to Play</h2>
       <div class="howto-txt">
-        <p><b>Move</b> — WASD or arrow keys · left stick on touch</p>
-        <p><b>Attack</b> — Space or J · ATTACK button (you start with no weapon — earn one first)</p>
-        <p><b>Ranged</b> — K · SHOOT button (earn a long-range weapon from Renn; the mage's staff shoots from the start)</p>
-        <p><b>Special</b> — F · SPECIAL button, once you have your first weapon. Each hero has one: cut pale brambles, vault narrow gaps, sense hidden caches, light ember crystals with the staff bolt, or break cracked walls. Specials only open optional secrets — never anything you need to finish the journey.</p>
-        <p><b>Talk / Use</b> — E · TALK button. Walk up to a villager, a chest, the shrine, a shop door, or a cave mouth.</p>
-        <p><b>Pause</b> — Esc or P &nbsp;·&nbsp; <b>Bag</b> — I &nbsp;·&nbsp; <b>Map</b> — M &nbsp;·&nbsp; <b>Journal</b> — L</p>
+        <p><b>Move</b> — <span class="kb-controls">WASD or arrow keys · </span>left stick<span class="kb-controls"> on touch</span></p>
+        <p><b>Attack</b> — <span class="kb-controls">Space or J · </span>ATTACK button (you start with no weapon — earn one first)</p>
+        <p><b>Ranged</b> — <span class="kb-controls">K · </span>SHOOT button (earn a long-range weapon from Renn; the mage's staff shoots from the start)</p>
+        <p><b>Special</b> — <span class="kb-controls">F · </span>SPECIAL button, once you have your first weapon. Each hero has one: cut pale brambles, vault narrow gaps, sense hidden caches, light ember crystals with the staff bolt, or break cracked walls. Specials only open optional secrets — never anything you need to finish the journey.</p>
+        <p><b>Talk / Use</b> — <span class="kb-controls">E · </span>TALK button. Walk up to a villager, a chest, the shrine, a shop door, or a cave mouth.</p>
+        <p class="kb-controls"><b>Pause</b> — Esc or P &nbsp;·&nbsp; <b>Bag</b> — I &nbsp;·&nbsp; <b>Map</b> — M &nbsp;·&nbsp; <b>Journal</b> — L</p>
+        <p class="touch-controls"><b>Pause</b>, <b>Map</b>, <b>Bag</b> and <b>Controls</b> are the buttons above the game. The Field Journal, Shrine Travel, Achievements and Boss Rematches live in Pause.</p>
         <p><b>Shrine Travel</b>, <b>Boss Rematches</b> and <b>Achievements</b> live in the Pause menu. A shrine you have reached on foot becomes a travel destination — arriving rests you, restores your embers, and saves. A boss you have defeated in the current cycle can be rematched for coins. After the Shadow Knight falls, <b>New Game+</b> starts the quest again in the same slot with your gear, charms and embers — and harder foes.</p>
         <p>Walk off the edge of a screen to enter the next one. Your <b>embers</b> are your health — a weak hit takes half an ember. Rest at the <b>Meadow Shrine</b> (far south) to heal and save. The game also saves when you enter a new screen.</p>
         <p>Goblins dissolve into embers and drop <b>coins</b>. Sunleaf herbs grow in the North Meadow and the Herb Field.</p>
@@ -5620,9 +5814,9 @@ function advanceDialogue(){
   if(dlgCb){ var cb=dlgCb; dlgCb=null; cb(); }
 }
 $('dlg').addEventListener('click',function(e){ if(e.isTrusted&&Date.now()-dlgT<250)return; if(dlgOpen) advanceDialogue(); });
-var itemCb=null;
+var itemCb=null, itemT=0;
 function showItemFind(img,text,cb){
-  itemOpen=true; $('itemImg').src=img; $('itemText').textContent=text; itemCb=cb||null;
+  itemOpen=true; itemT=Date.now(); $('itemImg').src=img; $('itemText').textContent=text; itemCb=cb||null;
   $('itemOverlay').classList.add('open'); SFX.fanfare();
   var sp=$('sparkles'); sp.innerHTML='';
   for(var i=0;i<14;i++){ var s=document.createElement('span'); s.className='sparkle';
@@ -5633,6 +5827,9 @@ function showItemFind(img,text,cb){
     sp.appendChild(s); }
 }
 function closeItemFind(){
+  /* v44: the same tap/keypress that opened a chest (or a held-key repeat)
+     must not dismiss the reward popup before it can be read. */
+  if(Date.now()-itemT<600) return;
   itemOpen=false; $('itemOverlay').classList.remove('open');
   if(itemCb){ var cb=itemCb; itemCb=null; cb(); }
 }
@@ -5876,7 +6073,7 @@ function tryInteract(){
   }
   for(i=0;i<pickups.length;i++){ if(pickups[i].kind==='chest'&&dist(player.x,player.y,pickups[i].x,pickups[i].y)<56){
     pickups.splice(i,1); G.millChest=true; G.coins+=25; SFX.chest(); persist(); updateHUD();
-    toast('You found 25 coins in the old mill chest!'); return; } }
+    showItemFind(CHARM_IMG.coin,'You found 25 coins in the old mill chest!'); return; } }
   for(i=0;i<pickups.length;i++){ if(pickups[i].kind==='axe'&&dist(player.x,player.y,pickups[i].x,pickups[i].y)<56){
     pickups.splice(i,1); G.axe='found'; SFX.chest(); persist(); updateHUD();
     toast('You found Joren\u2019s axe! Bring it back to him at the Forest Edge.'); return; } }
@@ -6105,9 +6302,10 @@ function grantAbilityReward(reward,label){
   if(reward.potion){ G.potions=(G.potions||0)+1; parts.push('a potion'); }
   if(reward.herb){ G.herbs=(G.herbs||0)+1; parts.push('a sunleaf herb'); }
   SFX.chest(); persist(); updateHUD();
-  toast(label+parts.join(' and ')+'!');
-  if(reward.herb&&G.quest==='collect'&&G.herbs>=3)
-    setTimeout(function(){ toast('That\u2019s 3 sunleaf! Bring them to Mira in the village.'); },2700);
+  showItemFind(reward.coins?CHARM_IMG.coin:CHEST_IMG_SRC,label+parts.join(' and ')+'!',function(){
+    if(reward.herb&&G.quest==='collect'&&G.herbs>=3)
+      toast('That\u2019s 3 sunleaf! Bring them to Mira in the village.');
+  });
 }
 function claimAbilityChest(spot){
   if(!G.abilityObstacles) G.abilityObstacles={};
@@ -6878,74 +7076,70 @@ $('exploreBtn').addEventListener('click',function(){
 });
 $('questOverBtn').addEventListener('click',function(){ inGame=false; G=null; showView('titleView'); renderSlots(); });
 /* ================= HUD ================= */
-/* v37: the quest line shows the CURRENT realm's quests, not always Meadowlands. */
+/* v44: structured quest guidance for the current realm. Interior/cave
+   screens keep curScreen on the exterior approach, so they naturally show
+   the parent realm. Each item: done flag + plain next-step guidance. */
+function realmQuestItems(){
+  var realm=screenRealm(curScreen);
+  function it(done,text){ return {done:!!done,text:text}; }
+  if(realm==='thornwood') return [
+    it(G.axe==='done', G.axe==='done'?'Joren\u2019s axe returned':G.axe==='found'?'Return the axe to Joren in the forest':G.axe==='given'?'Find Joren\u2019s axe in the Goblin Cave':'Speak with Joren in the forest'),
+    it(G.peltsSold===true, G.peltsSold===true?'Wolf pelt sold to Sable':'Sell a wolf pelt to Sable at her camp'),
+    it(G.thornDown===true, G.thornDown===true?'Thornwolf defeated \u2014 Thorn Key secured':'Face the Thornwolf in its lair cave'),
+    it(G.mazeDone===true, G.mazeDone===true?'Thorn Maze solved':'Solve the Thorn Maze \u2014 guide the ember to the rune')
+  ];
+  if(realm==='dustfall') return [
+    it(G.water==='done', G.water==='done'?'Water Run done':G.water==='full'?'Bring the full waterskin to Zeke at his camp':G.water==='given'?'Get the waterskin at the Old Well, fill it at the Oasis':G.water==='skin'?'Fill the waterskin at the Oasis':'Speak with Zeke \u2014 he needs a full waterskin'),
+    it(G.relic==='done', G.relic==='done'?'Maren\u2019s relic found':G.relic==='found'?'Bring the relic to Old Maren in the village':G.relic==='given'?'Dig where the two dead palms lean':'Speak with Old Maren in the village about her relic'),
+    it(G.colossusDown===true, G.colossusDown===true?'Korvath defeated \u2014 Dust Key secured':'Face Korvath, the Dune Colossus, in his cave')
+  ];
+  if(realm==='whitepeak') return [
+    it(G.pack==='done', G.pack==='done'?'Traveler\u2019s pack delivered':G.pack==='carrying'?'Bring the pack to the Frozen Traveler':'Get the Frozen Traveler\u2019s pack at Hilda\u2019s inn'),
+    it(G.crystals==='done', G.crystals==='done'?'Storm crystals delivered':G.crystals==='given'&&((G.crystalCount||0)>=3)?'Bring the 3 storm crystals to Scholar Ivo':'Storm crystals for Ivo: '+(G.crystalCount||0)+'/3 \u2014 search Whitepeak'),
+    it(G.wraithDown===true, G.wraithDown===true?'Storm Wraith defeated \u2014 Peak Key secured':'Face the Storm Wraith in its peak cave')
+  ];
+  if(realm==='mistmire') return [
+    it(G.lantern==='done', G.lantern==='done'?'Ferry lit \u2014 cross the Black Water':G.lantern==='found'?'Bring the lantern oil to Ferryman Pell':G.lantern==='given'?'Find lantern oil in the Sunken Cave':'Speak with Ferryman Pell \u2014 his ferry needs light'),
+    it(G.lights==='done', G.lights==='done'?'Firefly lights gathered':G.lights==='given'&&((G.lightCount||0)>=3)?'Bring the bright lights to Ferryman Pell':'Bright lights for Pell: '+(G.lightCount||0)+'/3 \u2014 search Mistmire'),
+    it(G.medicine==='done', G.medicine==='done'?'Medicine delivered':G.medicine==='found'?'Bring the dry blanket to Mudfoot':G.medicine==='given'?'Find a dry blanket for Mudfoot':'Speak with Mudfoot \u2014 he needs something dry'),
+    it(G.doorOpen===true, G.doorOpen===true?'The Sealed Door stands open':'Open the Sealed Door with the Master Key')
+  ];
+  if(realm==='remnant') return [
+    it(G.terminal==='done', G.terminal==='done'?'Unit-7 remembers':G.terminal==='found'?'Tell Unit-7 at the Gate':G.terminal==='given'?'Restore the Old Terminal':'Speak with Unit-7 at the Gate'),
+    it(G.robot==='done', G.robot==='done'?'Robot\u2019s story told':G.robot==='woken'?'Tell Nix at the Gate what the robot remembers':G.robot==='given'?'Wake the sleeping robot in the bay':'Speak with Nix at the Gate about the sleeping robot'),
+    it(G.guardian==='done', G.guardian==='done'?'Guardian stands watch':G.guardian==='found'?'Bring the power cell to Nix at the Gate':G.guardian==='given'?'Find a power cell in the Machine Gardens':'Speak with Nix at the Gate about the broken guardian'),
+    it(G.battery==='done', G.battery==='done'?'Vendor-9 restarted':G.battery==='found'?'Bring the last battery to Vendor-9':G.battery==='given'?'Get the last battery in the Power Core, south of the Throne Room':'Speak with Vendor-9 in his shop'),
+    it(G.shadowDown===true, G.shadowDown===true?'The Shadow Knight is defeated':'Face the Shadow Knight in the Throne Room')
+  ];
+  /* Meadowlands */
+  var items=[
+    it(G.quest==='done'&&G.weapon, G.quest==='none'?'Speak with Elder Bram in the village':G.quest==='collect'?'Gather sunleaf for Mira: '+Math.min(G.herbs,3)+'/3 \u2014 North Meadow & Herb Field':G.quest==='deliver'?'Bring the sunleaf to Mira in the village':(G.quest==='renn'||(G.quest==='done'&&!G.weapon))?'Go see Captain Renn in the village for your weapon':'Sunleaf delivered \u2014 weapon in hand'),
+    it(G.trouble==='done', G.trouble==='done'?'Goblin Trouble done':G.trouble==='active'&&((G.goblinKills||0)>=6)?'Report back to Captain Renn in the village':G.trouble==='active'?'Defeat goblins for Renn: '+Math.min(G.goblinKills||0,6)+'/6':'Speak with Captain Renn in the village about the goblins'),
+    it(G.goat==='done', G.goat==='done'?'Bessie the goat brought home':G.goat==='following'?'Bring Bessie home to Farmer Dell in the village':G.goat==='active'?'Find Bessie the goat in the Flower Field':'Speak with Farmer Dell in the village about Bessie'),
+    it(G.grakDown===true, G.grakDown===true?'Grak defeated \u2014 Meadow Key secured':'Face Grak in his cave at the Goblin Den')
+  ];
+  if(G.sidearmQuest==='given') items.push(it(false,(G.wolfKills||0)>=4?'Report back to Captain Renn for your sidearm':'Defeat shadow wolves for Renn: '+(G.wolfKills||0)+'/4'));
+  if(G.girlMet&&G.girlChests<4) items.push(it(false,'Village secrets with the little girl: '+G.girlChests+'/4'));
+  return items;
+}
 function realmQuestText(){
   var realm=screenRealm(curScreen);
-  function q(done,doneTxt,activeTxt){ return done?('\u2713 '+doneTxt):('\u2726 '+activeTxt); }
-  if(realm==='thornwood'){
-    var a=[];
-    a.push(q(G.axe==='done','Joren\u2019s axe returned',G.axe==='found'?'Return the axe to Joren':(G.axe==='given'?'Find Joren\u2019s axe in the Goblin Cave':'Speak with Joren in the forest')));
-    a.push(q(G.peltsSold===true,'Pelt sold to Sable','Sell a wolf pelt to Sable'));
-    a.push(q(G.thornDown===true,'Thornwolf defeated \u2014 Thorn Key secured','Face the Thornwolf in its lair'));
-    a.push(q(G.mazeDone===true,'Thorn Maze solved','The Thorn Maze \u2014 guide the ember to the rune'));
-    if(!G.mgDone||!G.mgDone.tiles) a.push('\u2726 Sliding Tiles at the Old Oak \u2014 solve it for an ember shard');
-    return 'Thornwood \u2014 '+a.join(' \u00b7 ');
-  }
-  if(realm==='dustfall'){
-    var b=[];
-    b.push(q(G.water==='done','Water Run done',G.water==='full'?'Bring the full waterskin to Zeke':(G.water==='given'||G.water==='skin'?'Fill the waterskin at the Oasis':'The Water Run \u2014 bring Zeke a full waterskin')));
-    b.push(q(G.relic==='done','Maren\u2019s relic found',G.relic==='found'?'Bring the relic to Old Maren':(G.relic==='given'?'Dig where the two dead palms lean':'Old Maren\u2019s relic \u2014 buried in Dustfall')));
-    b.push(q(G.colossusDown===true,'Korvath defeated \u2014 Dust Key secured','Korvath \u2014 face the Dune Colossus'));
-    return 'Dustfall \u2014 '+b.join(' \u00b7 ');
-  }
-  if(realm==='whitepeak'){
-    var c=[];
-    c.push(q(G.pack==='done','Traveler\u2019s pack delivered',G.pack==='carrying'?'Bring the pack to the Frozen Traveler':'The Frozen Traveler\u2019s pack \u2014 at Hilda\u2019s inn'));
-    c.push(q(G.crystals==='done','Storm crystals delivered','Storm crystals for Ivo: '+(G.crystalCount||0)+'/3'));
-    c.push(q(G.wraithDown===true,'Storm Wraith defeated \u2014 Peak Key secured','The Storm Wraith \u2014 face it at the peak'));
-    return 'Whitepeak \u2014 '+c.join(' \u00b7 ');
-  }
-  if(realm==='mistmire'){
-    var d=[];
-    d.push(q(G.lantern==='done','Ferry lit \u2014 cross the Black Water',G.lantern==='found'?'Bring the lantern oil to Pell':(G.lantern==='given'?'Find lantern oil in the Sunken Cave':'Lantern oil for Pell \u2014 the ferry needs light')));
-    d.push(q(G.lights==='done','Firefly lights gathered','Bright lights for Pell: '+(G.lightCount||0)+'/3'));
-    d.push(q(G.medicine==='done','Medicine delivered',G.medicine==='found'?'Bring the dry blanket to Mudfoot':(G.medicine==='given'?'Find a dry blanket for Mudfoot':'Mudfoot\u2019s medicine \u2014 he needs something dry')));
-    d.push(q(G.doorOpen===true,'The Sealed Door stands open','The Sealed Door \u2014 needs the Master Key'));
-    return 'Mistmire \u2014 '+d.join(' \u00b7 ');
-  }
-  if(realm==='remnant'){
-    var e=[];
-    e.push(q(G.terminal==='done','Unit-7 remembers',G.terminal==='found'?'Tell Unit-7 at the Gate':(G.terminal==='given'?'Restore the Old Terminal':'The Old Terminal \u2014 Unit-7\u2019s memories')));
-    e.push(q(G.robot==='done','Robot\u2019s story told',G.robot==='woken'?'Tell Nix what the robot remembers':(G.robot==='given'?'Wake the sleeping robot':'A robot sleeps in the bay \u2014 wake it')));
-    e.push(q(G.guardian==='done','Guardian stands watch',G.guardian==='found'?'Bring the power cell to Nix':(G.guardian==='given'?'Find a power cell in the Machine Gardens':'The broken guardian \u2014 needs a power cell')));
-    e.push(q(G.shadowDown===true,'The Shadow Knight is defeated','The Shadow Knight \u2014 the final battle'));
-    return 'The Remnant \u2014 '+e.join(' \u00b7 ');
-  }
-  /* Meadowlands (default) */
-  var qr=
-    G.quest==='none'?'\u2726 Speak with Elder Bram in the village':
-    G.quest==='collect'?'\u2726 Sunleaf for Mira: '+Math.min(G.herbs,3)+'/3 \u2014 North Meadow & Herb Field':
-    G.quest==='deliver'?'\u2726 Bring the sunleaf to Mira in the village':
-    (G.quest==='renn'||(G.quest==='done'&&!G.weapon))?'\u2726 Go see Captain Renn in the village':
-    G.grakDown?'\u2726 Grak defeated \u2014 Meadow Key secured (1 of 4)':'\u2726 Armed and ready \u2014 explore the Meadowlands';
-  if(G.trouble==='active') qr+=' \u00b7 \u{1F479} Goblins '+(Math.min(G.goblinKills||0,6))+'/6 for Renn';
-  if(G.sidearmQuest==='given') qr+=' \u00b7 \u{1F3F9} Shadow wolves '+(G.wolfKills||0)+'/4 for Renn';
-  if(G.goat==='active') qr+=' \u00b7 \u{1F410} Find Bessie the goat';
-  if(G.goat==='following') qr+=' \u00b7 \u{1F410} Bring Bessie home to Dell';
-  if(G.girlMet&&G.girlChests<4) qr+=' \u00b7 \u2726 Secrets '+G.girlChests+'/4';
-  return qr;
+  var rname={meadow:'Meadowlands',thornwood:'Thornwood',dustfall:'Dustfall',whitepeak:'Whitepeak',mistmire:'Mistmire',remnant:'The Remnant'}[realm]||realm;
+  return rname+' \u2014 '+realmQuestItems().map(function(q){ return (q.done?'\u2713 ':'\u2726 ')+q.text; }).join(' \u00b7 ');
 }
 function renderQuestList(){
-  /* v39: quests as a vertical list down the left side (in the black letterbox area),
-     one quest per line, instead of one long line across the top. */
+  if(!G) return;
   var realm=screenRealm(curScreen);
   var rname={meadow:'Meadowlands',thornwood:'Thornwood',dustfall:'Dustfall',whitepeak:'Whitepeak',mistmire:'Mistmire',remnant:'The Remnant'}[realm]||realm;
-  var qt=realmQuestText();
-  var prefix=rname+' \u2014 ';
-  var body=(qt.indexOf(prefix)===0)?qt.slice(prefix.length):qt;
-  var parts=body.split(' \u00b7 ');
-  var html='<div class="qTitle">'+rname+'</div>';
-  for(var i=0;i<parts.length;i++){ html+='<div class="qItem">'+parts[i]+'</div>'; }
+  var items=realmQuestItems();
+  var nextIdx=-1;
+  for(var i=0;i<items.length;i++){ if(!items[i].done){ nextIdx=i; break; } }
+  var html='<div class="qTitle">'+rname+' quests</div>';
+  for(var j=0;j<items.length;j++){
+    var q=items[j], cls=q.done?'done':(j===nextIdx?'next':'');
+    html+='<div class="qItem '+cls+'">'+(j===nextIdx?'<span class="qNext">NEXT</span>':'')+'<span class="qMark">'+(q.done?'\u2713':'\u25CB')+'</span> '+q.text+'</div>';
+  }
+  if(nextIdx<0) html+='<div class="qItem next"><span class="qNext">NEXT</span>All '+rname+' quests done \u2014 explore onward.</div>';
   $('questRow').innerHTML=html;
 }
 function updateHUD(){
@@ -8113,10 +8307,37 @@ $('achClose').addEventListener('click',closeAchievements);
 $('shrineBackTop').addEventListener('click',closeShrineTravel);
 $('pHow').addEventListener('click',function(){ $('howOverlay').classList.add('open'); });
 $('pSave').addEventListener('click',function(){ G.x=Math.round(player.x); G.y=Math.round(player.y); G.screen=curScreen; persist(); SFX.shrine(); toast('Game saved.'); });
-$('pFull').addEventListener('click',function(){
-  if(document.fullscreenElement) document.exitFullscreen();
-  else if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
-});
+function syncFullscreenButtons(){
+  var active=!!document.fullscreenElement;
+  var hud=$('tbFull');
+  if(hud){
+    hud.innerHTML=active?'&#9974; EXIT':'&#9974; FULL';
+    hud.setAttribute('aria-label',active?'Exit full screen':'Enter full screen');
+    hud.setAttribute('aria-pressed',active?'true':'false');
+    hud.title=active?'Exit full screen':'Full screen';
+  }
+  var pause=$('pFull');
+  if(pause) pause.textContent=active?'Exit Full Screen':'Full Screen';
+}
+function toggleFullscreen(){
+  var action=null;
+  try{
+    if(document.fullscreenElement){
+      if(document.exitFullscreen) action=document.exitFullscreen();
+    }else if(document.documentElement.requestFullscreen){
+      action=document.documentElement.requestFullscreen();
+    }
+  }catch(e){ action=null; }
+  if(action&&action.catch) action.catch(function(){ toast('Full screen is not available here.'); });
+  else if(!document.fullscreenElement&&!document.documentElement.requestFullscreen){
+    toast('Full screen is not available here.');
+  }
+  setTimeout(syncFullscreenButtons,50);
+}
+$('pFull').addEventListener('click',toggleFullscreen);
+$('tbFull').addEventListener('click',toggleFullscreen);
+document.addEventListener('fullscreenchange',syncFullscreenButtons);
+syncFullscreenButtons();
 $('pQuit').addEventListener('click',function(){
   rematchActive=null; bossMusic=false;
   G.x=Math.round(player.x); G.y=Math.round(player.y); G.screen=curScreen; persist();
@@ -8176,7 +8397,7 @@ window.addEventListener('keydown',function(e){
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(k)>=0) e.preventDefault();
   if(cutActive){ if(k===' '||k==='enter') advanceCutscene(); return; }
   if(combineActive){ if((k===' '||k==='enter'||k==='e')&&combineT>2.6) closeMasterKeyCombine(); return; }
-  if(itemOpen){ if(k===' '||k==='enter'||k==='e') closeItemFind(); return; }
+  if(itemOpen){ if(!e.repeat&&(k===' '||k==='enter'||k==='e')) closeItemFind(); return; }
   if(dlgOpen){ if(k===' '||k==='enter'||k==='e') advanceDialogue(); return; }
   if(shopOpen){ if(k==='escape'||k==='e') closeShop(); return; }
   if(mazeOpen){
@@ -8258,11 +8479,12 @@ function stickMove(e){
   var dx=(e.clientX-cx)/(r.width/2), dy=(e.clientY-cy)/(r.height/2);
   var l=Math.sqrt(dx*dx+dy*dy); if(l>1){ dx/=l; dy/=l; }
   joy.x=dx; joy.y=dy;
-  knob.style.left=(34+dx*32)+'px'; knob.style.top=(34+dy*32)+'px';
+  var kx=(r.width-knob.offsetWidth)/2, ky=(r.height-knob.offsetHeight)/2;
+  knob.style.left=(kx+dx*kx)+'px'; knob.style.top=(ky+dy*ky)+'px';
 }
 stick.addEventListener('pointerdown',function(e){ stickId=e.pointerId; stick.setPointerCapture(e.pointerId); stickMove(e); audioInit(); });
 stick.addEventListener('pointermove',function(e){ if(e.pointerId===stickId) stickMove(e); });
-function stickEnd(e){ if(e.pointerId===stickId){ stickId=null; joy.x=0; joy.y=0; knob.style.left='34px'; knob.style.top='34px'; } }
+function stickEnd(e){ if(e.pointerId===stickId){ stickId=null; joy.x=0; joy.y=0; knob.style.left=''; knob.style.top=''; } }
 stick.addEventListener('pointerup',stickEnd); stick.addEventListener('pointercancel',stickEnd);
 $('tbAttack').addEventListener('pointerdown',function(e){ e.preventDefault(); audioInit();
   if(itemOpen) closeItemFind(); else if(dlgOpen) advanceDialogue(); else doAttack(); });
@@ -8277,6 +8499,17 @@ document.addEventListener('pointerdown',function(){ audioInit(); },{once:true});
 function fitCanvas(){
   var wpx=window.innerWidth, hpx=window.innerHeight;
   var w=Math.min(wpx, hpx*1.5), h=w/1.5;
+  /* Phone portrait reserves letterbox bands for HUD, quests and touch
+     controls. Full width is the largest uncropped canvas on tall phones;
+     on short portrait screens, shrink only enough to keep controls on-screen. */
+  if(document.body.classList.contains('phone')&&wpx<=700&&hpx>wpx){
+    w=Math.min(wpx,Math.max(280,(hpx-430)*1.5)); h=w/1.5;
+  }
+  /* Phone landscape reserves 176px + 140px side rails (plus gaps/padding)
+     for HUD, quests and controls, so the canvas never slides under them. */
+  if(document.body.classList.contains('phone')&&wpx>hpx&&wpx<=1100&&hpx<=600){
+    w=Math.min(Math.max(200,wpx-344),(hpx-12)*1.5); h=w/1.5;
+  }
   if(h>hpx){ h=hpx; w=h*1.5; }
   cv.style.width=w+'px'; cv.style.height=h+'px';
 }
@@ -8353,7 +8586,7 @@ function enterGame(fromCutscene){
   updateHUD(); drawMinimap(); fitCanvas();
 }
 /* GAME_VERSION — bump on every update; shows tiny in the bottom-right of the splash screen. */
-var GAME_VERSION='V43';
+var GAME_VERSION='V44';
 try{ $('splashVersion').textContent=GAME_VERSION; }catch(e){}
 /* Splash (v14): ember artwork from the opening cutscene; Start goes to the slot screen. */
 try{ if(window.PANELS && PANELS[4]) $('splashImg').src=PANELS[4].img; }catch(e){}
