@@ -168,21 +168,41 @@
   .journal-panel h2 { color:#3b2817; font-family:Georgia,serif; font-size:30px; letter-spacing:.08em; margin:0; text-transform:uppercase; }
   .journal-sub { text-align:center; font-family:Georgia,serif; font-size:16px; margin:2px 0 0; }
   .journal-count { text-align:center; font-family:Georgia,serif; font-weight:bold; font-size:14px; margin:3px 0 12px; }
-  #journalList { display:flex; flex-direction:column; gap:12px; }
-  .journal-card { position:relative; display:grid; grid-template-columns:minmax(118px,36%) 1fr; gap:14px; align-items:stretch; background:rgba(255,243,205,.58); border:1px solid rgba(122,90,46,.72); border-radius:12px; padding:10px; overflow:hidden; box-shadow:inset 0 0 18px rgba(122,90,46,.12); }
-  .journal-art { position:relative; min-height:132px; border-radius:8px; overflow:hidden; background:#17130f; border:1px solid rgba(59,40,23,.55); }
-  .journal-art img { display:block; width:100%; height:100%; min-height:132px; object-fit:cover; }
-  .journal-art.sprite img { object-fit:contain; image-rendering:pixelated; padding:8px; box-sizing:border-box; }
+  /* v42: fixed journal top bar, compact clickable list, detail view */
+  .journal-topbar { position:sticky; top:-16px; z-index:6; display:flex; align-items:center; gap:10px; margin:-16px -16px 12px; padding:10px 16px; background:linear-gradient(180deg,#ecd9ab,#dfc48c); border-bottom:1px solid rgba(122,90,46,.65); box-shadow:0 5px 14px rgba(59,40,23,.18); }
+  .journal-back { flex:0 0 auto; background:#4b341d; color:#fff3cd; border:1px solid #7a5a2e; border-radius:8px; padding:7px 14px; font-family:Georgia,serif; font-size:16px; font-weight:bold; }
+  .journal-back:hover, .journal-back:focus-visible { border-color:#3b2817; outline:2px solid rgba(75,52,29,.35); outline-offset:1px; }
+  .journal-top-title { flex:1; text-align:center; font-family:Georgia,serif; font-size:17px; font-weight:bold; letter-spacing:.08em; text-transform:uppercase; }
+  .journal-top-spacer { flex:0 0 76px; }
+  #journalList { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .journal-card { position:relative; display:grid; grid-template-columns:76px minmax(0,1fr); gap:10px; align-items:center; width:100%; min-height:94px; text-align:left; color:#3b2817; background:rgba(255,243,205,.58); border:1px solid rgba(122,90,46,.72); border-radius:10px; padding:8px 26px 8px 8px; overflow:hidden; box-shadow:inset 0 0 18px rgba(122,90,46,.12); }
+  .journal-card:hover, .journal-card:focus-visible { border-color:#4b341d; background:rgba(255,248,220,.78); outline:2px solid rgba(75,52,29,.3); outline-offset:1px; }
+  .journal-chevron { position:absolute; right:9px; top:50%; transform:translateY(-50%); font-family:Georgia,serif; font-size:26px; font-weight:bold; color:#7a4b1d; }
+  .journal-art { position:relative; height:76px; border-radius:7px; overflow:hidden; background:#17130f; border:1px solid rgba(59,40,23,.55); }
+  .journal-art img { display:block; width:100%; height:100%; object-fit:cover; }
+  .journal-art.sprite img { object-fit:contain; image-rendering:pixelated; padding:5px; box-sizing:border-box; }
   .journal-art.locked img { filter:brightness(0) saturate(0); opacity:.62; }
-  .journal-lock { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:48px; text-shadow:0 3px 12px #000; }
-  .journal-body { min-width:0; padding:2px 2px 24px 0; font-family:Georgia,serif; }
-  .journal-name { font-size:27px; line-height:1.05; font-weight:bold; }
-  .journal-meta { color:#7a4b1d; font-size:12.5px; font-weight:bold; letter-spacing:.06em; text-transform:uppercase; margin:5px 0; }
-  .journal-place { font-size:16px; margin:0 0 5px; }
+  .journal-lock { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:30px; text-shadow:0 3px 12px #000; }
+  .journal-body { min-width:0; font-family:Georgia,serif; }
+  .journal-name { font-size:19px; line-height:1.08; font-weight:bold; }
+  .journal-meta { color:#7a4b1d; font-size:11px; font-weight:bold; letter-spacing:.05em; text-transform:uppercase; margin:3px 0; }
+  .journal-place { font-size:13.5px; line-height:1.25; margin:0; }
   .journal-text { font-size:16px; line-height:1.38; margin:0; }
   .journal-foot { font-size:14.5px; font-weight:bold; margin-top:8px; }
   .journal-key { display:inline-block; width:20px; height:20px; object-fit:contain; vertical-align:-5px; margin-right:5px; }
-  .journal-stamp { position:absolute; right:12px; bottom:10px; transform:rotate(-5deg); border:2px solid currentColor; border-radius:5px; padding:2px 9px; font-family:Arial,sans-serif; font-size:13px; font-weight:800; letter-spacing:.08em; background:rgba(255,248,220,.35); }
+  .journal-stamp { display:inline-block; margin-top:6px; transform:rotate(-3deg); border:2px solid currentColor; border-radius:5px; padding:1px 7px; font-family:Arial,sans-serif; font-size:11px; font-weight:800; letter-spacing:.08em; background:rgba(255,248,220,.35); }
+  .journal-detail-art { position:relative; height:min(42vh,340px); min-height:220px; border-radius:10px; overflow:hidden; background:#17130f; border:1px solid rgba(59,40,23,.6); box-shadow:inset 0 0 24px rgba(0,0,0,.35); }
+  .journal-detail-art img { display:block; width:100%; height:100%; object-fit:cover; }
+  .journal-detail-art.sprite img { object-fit:contain; image-rendering:pixelated; padding:14px; box-sizing:border-box; }
+  .journal-detail-art.locked img { filter:brightness(0) saturate(0); opacity:.62; }
+  .journal-detail-art .journal-lock { font-size:64px; }
+  .journal-detail-body { font-family:Georgia,serif; padding:14px 2px 2px; }
+  .journal-detail-name { font-size:34px; line-height:1.05; font-weight:bold; }
+  .journal-detail-meta { color:#7a4b1d; font-size:13px; font-weight:bold; letter-spacing:.06em; text-transform:uppercase; margin:6px 0 12px; }
+  .journal-detail-row { font-size:16px; line-height:1.4; margin:0 0 9px; }
+  .journal-detail-row b { color:#5a3a1c; }
+  .journal-detail-text { font-size:17px; line-height:1.5; margin:12px 0; }
+  .journal-detail .journal-stamp { font-size:13px; padding:2px 9px; }
   .journal-stamp.seen { color:#315f8f; }
   .journal-stamp.defeated { color:#28703a; }
   .journal-stamp.locked { color:#9a3a32; }
@@ -190,12 +210,17 @@
   #journalClose { background:#4b341d; border-color:#7a5a2e; }
   @media (max-width:520px) {
     #journalOverlay .journal-panel { padding:12px 10px; }
+    .journal-topbar { top:-12px; margin:-12px -10px 10px; padding:8px 10px; }
+    .journal-top-spacer { flex-basis:70px; }
     .journal-panel h2 { font-size:25px; }
-    .journal-card { grid-template-columns:112px 1fr; gap:10px; padding:8px; }
-    .journal-art, .journal-art img { min-height:112px; }
-    .journal-name { font-size:22px; }
-    .journal-place, .journal-text { font-size:14.5px; }
-    .journal-body { padding-bottom:28px; }
+    #journalList { grid-template-columns:1fr; gap:8px; }
+    .journal-card { grid-template-columns:64px minmax(0,1fr); min-height:82px; gap:9px; padding:7px 24px 7px 7px; }
+    .journal-art { height:64px; }
+    .journal-name { font-size:18px; }
+    .journal-place { font-size:13px; }
+    .journal-detail-art { min-height:200px; }
+    .journal-detail-name { font-size:29px; }
+    .journal-detail-text { font-size:16px; }
   }
   /* death */
   #deathView, #endingView { background:radial-gradient(700px 400px at 50% 70%, rgba(255,120,30,.12), transparent), #05070d; text-align:center; }
@@ -370,12 +395,22 @@
       </div>
       <!-- field journal -->
       <div class="overlay" id="journalOverlay">
-        <div class="panel modal-panel journal-panel">
-          <h2>Field Journal</h2>
-          <p class="journal-sub">Creatures &amp; Bosses</p>
-          <p class="journal-count" id="journalCount"></p>
-          <div id="journalList"></div>
-          <p class="journal-end">New pages fill in when you meet something new.</p>
+        <div class="panel modal-panel journal-panel" id="journalPanel">
+          <div class="journal-topbar">
+            <button type="button" class="journal-back" id="journalBackTop">&lsaquo; Back</button>
+            <div class="journal-top-title" id="journalTopTitle">Field Journal</div>
+            <span class="journal-top-spacer" aria-hidden="true"></span>
+          </div>
+          <div id="journalListView">
+            <h2>Field Journal</h2>
+            <p class="journal-sub">Creatures &amp; Bosses</p>
+            <p class="journal-count" id="journalCount"></p>
+            <div id="journalList"></div>
+            <p class="journal-end">Tap an entry for its full page. New pages fill in when you meet something new.</p>
+          </div>
+          <div id="journalDetailView" hidden>
+            <div id="journalDetail"></div>
+          </div>
           <button class="menu-btn" id="journalClose">Back</button>
         </div>
       </div>
@@ -1111,6 +1146,17 @@ function drawSpriteFig(g,x,y,key,h,flip,flash){
    a dagger, not a sword. */
 var WPON_PIVOT={swordsman:0.78,spear:0.65,bow:0.5,mage:0.7,guardian:0.75};
 var WPON_KEY={swordsman:'sword',spear:'spear',bow:'bow',mage:'mage',guardian:'guardian'};
+/* Mage staff shot (v42): the ranged bolt uses the same staff-thrust poses
+   as the melee strike. The bolt is released halfway through the thrust,
+   from the staff tip in that pose, instead of from the hero's body. */
+var STAFF_SHOT_TIME=0.32, STAFF_BOLT_DELAY=0.16;
+function staffShotTip(dir,female){
+  if(dir==='up') return {x:0,y:-80};
+  if(dir==='down') return {x:0,y:44};
+  var tip=female?{x:47,y:-29}:{x:28,y:-20};
+  if(dir==='left') tip.x=-tip.x;
+  return tip;
+}
 /* Fix 7: hands on the weapon. The north/south body frames hang their arms
    at the sides, so the overlaid weapon reads as floating — no hand wraps
    the handle. Draw the gripping fist(s) on top of the handle at the grip
@@ -1275,6 +1321,39 @@ function drawHeroSprite(g,hx,hy){
   else if(player.dir==='down'){ fk=bkWalk+(phase?'_sb':(((bkWalk+'_sa') in SPRITE_DATA)?'_sa':'')); }
   else if(player.dir==='right'){ fk=bkWalk+(phase?'_eb':'_ea'); }
   else if(player.dir==='left'){ fk=bkWalk+(phase?'_eb':'_ea'); flip=true; }
+  if(h.id==='mage'&&player.staffT>0){
+    /* Ranged staff shot: reuse the melee staff-thrust poses so the staff
+       visibly winds up, thrusts toward the aim, and settles back. The aim
+       direction is locked at the press, even if the hero keeps moving. */
+    var sElapsed=Math.max(0,Math.min(STAFF_SHOT_TIME,STAFF_SHOT_TIME-player.staffT));
+    var sDir=player.staffDir||player.dir;
+    var sP=sElapsed/STAFF_SHOT_TIME;
+    if(sDir==='up'||sDir==='down'){
+      var sSgn=sDir==='up'?-1:1;
+      var sTw=sDir==='up'?1:-1;
+      var sLunge=atkKf(sP,[[0,0],[0.33,-4],[0.5,12],[0.66,12],[1,0]]);
+      var sBh=atkKf(sP,[[0,62],[0.33,56],[0.5,65],[0.66,65],[1,62]]);
+      var sXoff=sTw*atkKf(sP,[[0,0],[0.33,3],[0.6,-3],[1,0]]);
+      var sLx=hx+sXoff, sLy=hy+sSgn*sLunge;
+      var sNwb=hk+'_nw';
+      var sFk=sNwb+(sDir==='up'?'_na':(((sNwb+'_sa') in SPRITE_DATA)?'_sa':''));
+      if(sP>=0.33&&sP<=0.8){
+        var sFkStride=sNwb+(sDir==='up'?'_nb':'_sb');
+        if(sFkStride in SPRITE_DATA) sFk=sFkStride;
+      }
+      if(drawSpriteFig(g,sLx,sLy,sFk,sBh,false,false)) drawAttackWeapon(g,sLx,sLy,h.id,sDir,sP);
+      else drawFigure(g,sLx,sLy,h.color,h.skin,h.hair,{weapon:true});
+      return;
+    }
+    var sFemale=G.gender==='female';
+    var sFrame=sFemale?(sElapsed<0.10?'a':(sElapsed<0.24?'b':'c')):(sElapsed<0.08?'a':(sElapsed<0.16?'b':'c'));
+    var sAk='hero_atk_mage_'+(sFemale?'female_':'')+sFrame;
+    var sSgnX=sDir==='left'?-1:1;
+    var sLx2=hx+((sElapsed>=0.12&&sElapsed<0.26)?sSgnX*6:0);
+    if(drawSpriteFig(g,sLx2,hy,sAk,72.8,sDir==='left',false)) return;
+    drawFigure(g,sLx2,hy,h.color,h.skin,h.hair,{weapon:true});
+    return;
+  }
   if(player.atkT>0&&(player.dir==='up'||player.dir==='down')){
     var p=Math.max(0,Math.min(1,1-player.atkT/0.32));
     var sgn=player.dir==='up'?-1:1;
@@ -3879,7 +3958,7 @@ function buildScreen(id){
   return out;
 }
 /* ================= RUNTIME ================= */
-var player={x:480,y:520,dir:'down',atkT:0,rangedT:0,invuln:0,moving:false};
+var player={x:480,y:520,dir:'down',atkT:0,rangedT:0,staffT:0,staffDir:'down',staffBoltT:0,invuln:0,moving:false};
 var enemies=[], pickups=[], particles=[], npcs=[], herbsHere=[], digHere=[], crystalsHere=[], oilHere=[], blanketHere=[], lightsHere=[];
 var goatHere=null, goat={x:0,y:0};
 var curScreen='village', trans=null, inGame=false, paused=false;
@@ -3895,6 +3974,7 @@ function diffCounts(base){
 function spawnScreen(id){
   var sc=SCREENS[id];
   enemies=[]; pickups=[]; npcs=[]; projectiles=[]; herbsHere=[]; digHere=[]; crystalsHere=[]; oilHere=[]; blanketHere=[]; lightsHere=[];
+  player.staffT=0; player.staffBoltT=0;
   goatHere=null;
   var rand=rng(id.length*31+7), eidx=0;
   var spots=[[240,180],[700,200],[300,440],[720,430],[480,160],[180,320],[780,320],[560,480]];
@@ -5072,12 +5152,33 @@ function doRanged(){
     if((G.sidearmAmmo||0)<=0){ toast('Out of '+sa.ammo.toLowerCase()+' \u2014 '+(G.diff==='Medium'?'rest at a shrine to refill.':'buy more at Renn\u2019s Armory.')); return; }
     G.sidearmAmmo--;
   }
-  player.rangedT=.45; SFX.shoot();
-  var dx=0,dy=0;
-  if(player.dir==='up') dy=-1; else if(player.dir==='down') dy=1;
-  else if(player.dir==='left') dx=-1; else dx=1;
-  projectiles.push({x:player.x+dx*26,y:player.y+dy*26,dx:dx,dy:dy,kind:isMage?'bolt':sa.proj,life:.85,spin:0});
+  player.rangedT=.45;
+  if(isMage){
+    /* Staff thrust first; spawnStaffBolt() releases the bolt from the
+       staff tip at the thrust peak. Cooldown, speed and damage unchanged. */
+    player.staffT=STAFF_SHOT_TIME;
+    player.staffDir=player.dir;
+    player.staffBoltT=STAFF_BOLT_DELAY;
+  } else {
+    SFX.shoot();
+    var dx=0,dy=0;
+    if(player.dir==='up') dy=-1; else if(player.dir==='down') dy=1;
+    else if(player.dir==='left') dx=-1; else dx=1;
+    projectiles.push({x:player.x+dx*26,y:player.y+dy*26,dx:dx,dy:dy,kind:sa.proj,life:.85,spin:0});
+  }
   updateHUD(); persist();
+}
+function spawnStaffBolt(){
+  if(!inGame||!G||HEROES[G.hero].id!=='mage') return;
+  var dir=player.staffDir||player.dir;
+  var dx=0,dy=0;
+  if(dir==='up') dy=-1; else if(dir==='down') dy=1;
+  else if(dir==='left') dx=-1; else dx=1;
+  var tip=staffShotTip(dir,G.gender==='female');
+  var bx=Math.max(10,Math.min(W-10,player.x+tip.x));
+  var by=Math.max(10,Math.min(H-10,player.y+tip.y));
+  projectiles.push({x:bx,y:by,dx:dx,dy:dy,kind:'bolt',life:.85,spin:0});
+  SFX.shoot();
 }
 function updateProjectiles(dt){
   for(var i=projectiles.length-1;i>=0;i--){
@@ -5445,6 +5546,11 @@ function update(dt){
   }
   if(player.atkT>0) player.atkT-=dt;
   if(player.rangedT>0) player.rangedT-=dt;
+  if(player.staffT>0) player.staffT-=dt;
+  if(player.staffBoltT>0){
+    player.staffBoltT-=dt;
+    if(player.staffBoltT<=0) spawnStaffBolt();
+  }
   if(player.invuln>0) player.invuln-=dt;
   /* v40: pushing up against the shut Sealed Door shows the shut message (the solid
      stops the hero before the screen edge, so the edge check alone never fires it) */
@@ -5723,6 +5829,7 @@ function drawMinimap(){
 }
 /* ================= WORLD MAP + FIELD JOURNAL (v41) ================= */
 var mapReturnPause=false, journalReturnPause=false;
+var journalDetailId=null, journalListScroll=0;
 var mapIconImgs={};
 function mapIconImg(key,src){
   if(!mapIconImgs[key]){ var im=new Image(); im.src=src; mapIconImgs[key]=im; }
@@ -5933,7 +6040,7 @@ function drawBigMap(){
   c.fillStyle='rgba(8,16,31,.92)'; c.strokeStyle='rgba(201,164,74,.72)'; c.lineWidth=1.6;
   mapRoundRect(c,48,972,Wd-96,150,18); c.fill(); c.stroke();
   c.fillStyle='#ffd97a'; c.font='bold 27px Georgia'; c.textAlign='center';
-  c.fillText('How it fills in',Wd/2,1010);
+  c.fillText('Legend',Wd/2,1010);
   var legendX=[132,282,420,558,696], legendY=1052;
   c.fillStyle='#69a84f'; mapRoundRect(c,legendX[0]-25,legendY-18,50,36,7); c.fill();
   c.strokeStyle='rgba(255,217,122,.8)'; c.stroke();
@@ -5981,6 +6088,35 @@ function journalEntryState(entry){
   var seen=defeated||!!G.journalSeen[entry.id];
   return {seen:seen,defeated:defeated};
 }
+var JOURNAL_DETAIL={
+  goblin:'They dart in, strike, and scatter before a heavier foe would. Watch the edges of the pack, not just the blade in front of you.',
+  wisp:'It has no feet to trip and no fear to shake. Keep moving, strike when it closes in, and do not let its violet glow corner you.',
+  wolf:'A lone wolf tests you. A pack hunts. Sable pays for clean pelts, but the red eyes are the warning to heed first.',
+  golem:'Every step shakes dust from the stones. Its reach is long and its blows are heavy, but it turns like a door on rusted hinges.',
+  knight:'The ember cracks brighten as it advances. Whatever once wore this armor, the old world still expects it to hold the hall.',
+  grak:'His crown is bent, his hoard is stolen, and his temper is royal only in his own mind. The Meadow Key is part of his treasure.',
+  thornwolf:'No words, no bargain, no mercy in the thorn-dark. It guards the Thorn Key the way winter guards a locked gate.',
+  colossus:'Sand pours from his joints when he moves. Korvath has watched Dustfall longer than any village has stood in it.',
+  wraith:'Listen for the keening to sharpen. That is the moment the storm gathers itself and dives.',
+  shadowknight:'Black armor, ember light, and a throne room that has waited in the dark. This is the last guard between the realms and the returning light.'
+};
+function journalStamp(entry,st){
+  return !st.seen?['locked','LOCKED']:(entry.boss&&st.defeated?['defeated','DEFEATED']:['seen','SEEN']);
+}
+function journalFoot(entry,st){
+  if(!st.seen){
+    return entry.id==='shadowknight'
+      ? '<img class="journal-key" src="'+entry.keyArt+'" alt="">Master Key required'
+      : 'Not yet recorded';
+  }
+  if(entry.boss&&entry.id==='shadowknight'){
+    return st.defeated?'The light returns':'<img class="journal-key" src="'+entry.keyArt+'" alt="">Master Key required';
+  }
+  if(entry.boss){
+    return '<img class="journal-key" src="'+entry.keyArt+'" alt="">'+entry.keyName+(st.defeated?' recovered':' still guarded');
+  }
+  return st.defeated?'Defeated in the wild':'Seen in the wild';
+}
 function renderJournal(){
   if(!G) return;
   ensureProgressState();
@@ -5988,36 +6124,75 @@ function renderJournal(){
   var html=JOURNAL_ENTRIES.map(function(entry){
     var st=journalEntryState(entry);
     if(st.seen) recorded++;
-    var stamp=!st.seen?['locked','LOCKED']:(entry.boss&&st.defeated?['defeated','DEFEATED']:['seen','SEEN']);
-    var foot='';
-    if(!st.seen){
-      foot=entry.id==='shadowknight'
-        ? '<img class="journal-key" src="'+entry.keyArt+'" alt="">Master Key required'
-        : 'Not yet recorded';
-    } else if(entry.boss&&entry.id==='shadowknight'){
-      foot=st.defeated?'The light returns':'<img class="journal-key" src="'+entry.keyArt+'" alt="">Master Key required';
-    } else if(entry.boss){
-      foot='<img class="journal-key" src="'+entry.keyArt+'" alt="">'+entry.keyName+(st.defeated?' recovered':' still guarded');
-    } else {
-      foot=st.defeated?'Defeated in the wild':'Seen in the wild';
-    }
-    return '<article class="journal-card">'
-      +'<div class="journal-art'+(entry.sprite?' sprite':'')+(st.seen?'':' locked')+'">'
-      +'<img src="'+entry.art+'" alt="'+entry.name+'">'
-      +(st.seen?'':'<div class="journal-lock" aria-hidden="true">\uD83D\uDD12</div>')
-      +'</div>'
-      +'<div class="journal-body">'
-      +'<div class="journal-name">'+entry.name+'</div>'
-      +'<div class="journal-meta">'+entry.title+' &middot; '+entry.realm+'</div>'
-      +'<p class="journal-place">'+entry.place+'</p>'
-      +'<p class="journal-text">'+(st.seen?entry.text:entry.hint)+'</p>'
-      +'<div class="journal-foot">'+foot+'</div>'
-      +'</div>'
-      +'<div class="journal-stamp '+stamp[0]+'">'+stamp[1]+'</div>'
-      +'</article>';
+    var stamp=journalStamp(entry,st);
+    return '<button type="button" class="journal-card" data-journal-id="'+entry.id+'" aria-label="Open journal entry for '+entry.name+'">'
+      +'<span class="journal-art'+(entry.sprite?' sprite':'')+(st.seen?'':' locked')+'">'
+      +'<img src="'+entry.art+'" alt="">'
+      +(st.seen?'':'<span class="journal-lock" aria-hidden="true">\uD83D\uDD12</span>')
+      +'</span>'
+      +'<span class="journal-body">'
+      +'<span class="journal-name">'+entry.name+'</span>'
+      +'<span class="journal-meta" style="display:block">'+entry.title+' &middot; '+entry.realm+'</span>'
+      +'<span class="journal-place" style="display:block">'+entry.place+'</span>'
+      +'<span class="journal-stamp '+stamp[0]+'">'+stamp[1]+'</span>'
+      +'</span>'
+      +'<span class="journal-chevron" aria-hidden="true">&rsaquo;</span>'
+      +'</button>';
   }).join('');
   $('journalList').innerHTML=html;
   $('journalCount').textContent=recorded+' recorded \u2022 '+(JOURNAL_ENTRIES.length-recorded)+' unknown';
+  var cards=$('journalList').querySelectorAll('.journal-card');
+  cards.forEach(function(card){
+    card.addEventListener('click',function(){ openJournalDetail(card.getAttribute('data-journal-id')); });
+  });
+}
+function renderJournalDetail(entry){
+  var st=journalEntryState(entry);
+  var stamp=journalStamp(entry,st);
+  var stateText=!st.seen?'Locked \u2014 not yet met':(st.defeated?'Defeated':'Seen');
+  var description=st.seen
+    ? entry.text+' '+(JOURNAL_DETAIL[entry.id]||'')
+    : entry.hint;
+  $('journalDetail').innerHTML='<article class="journal-detail">'
+    +'<div class="journal-detail-art'+(entry.sprite?' sprite':'')+(st.seen?'':' locked')+'">'
+    +'<img src="'+entry.art+'" alt="'+entry.name+'">'
+    +(st.seen?'':'<div class="journal-lock" aria-hidden="true">\uD83D\uDD12</div>')
+    +'</div>'
+    +'<div class="journal-detail-body">'
+    +'<div class="journal-detail-name">'+entry.name+'</div>'
+    +'<div class="journal-detail-meta">'+entry.title+' &middot; '+entry.realm+'</div>'
+    +'<p class="journal-detail-row"><b>Where found:</b> '+entry.place+'</p>'
+    +'<p class="journal-detail-row"><b>Realm:</b> '+entry.realm+'</p>'
+    +'<p class="journal-detail-row"><b>State:</b> '+stateText+'</p>'
+    +'<p class="journal-detail-text">'+description+'</p>'
+    +'<div class="journal-foot">'+journalFoot(entry,st)+'</div>'
+    +'<span class="journal-stamp '+stamp[0]+'">'+stamp[1]+'</span>'
+    +'</div></article>';
+}
+function showJournalList(restoreScroll){
+  journalDetailId=null;
+  $('journalDetailView').hidden=true;
+  $('journalListView').hidden=false;
+  $('journalTopTitle').textContent='Field Journal';
+  if(restoreScroll) $('journalPanel').scrollTop=journalListScroll;
+}
+function openJournalDetail(id){
+  if(!G) return;
+  var entry=null;
+  JOURNAL_ENTRIES.forEach(function(e){ if(e.id===id) entry=e; });
+  if(!entry) return;
+  journalListScroll=$('journalPanel').scrollTop;
+  journalDetailId=id;
+  renderJournalDetail(entry);
+  $('journalListView').hidden=true;
+  $('journalDetailView').hidden=false;
+  $('journalTopTitle').textContent=entry.name;
+  $('journalPanel').scrollTop=0;
+  SFX.select();
+}
+function journalBack(){
+  if(journalDetailId){ showJournalList(true); SFX.select(); }
+  else closeJournal();
 }
 function openMap(fromPause){
   if(!inGame||!G||shopOpen||dlgOpen||itemOpen||cutActive) return;
@@ -6043,10 +6218,13 @@ function openJournal(fromPause){
   $('pauseOverlay').classList.remove('open');
   $('mapOverlay').classList.remove('open');
   renderJournal();
+  showJournalList(false);
+  $('journalPanel').scrollTop=0;
   $('journalOverlay').classList.add('open');
   SFX.select();
 }
 function closeJournal(){
+  showJournalList(false);
   $('journalOverlay').classList.remove('open');
   if(journalReturnPause){ paused=true; $('pauseOverlay').classList.add('open'); syncPauseUI(); }
   else paused=false;
@@ -6119,7 +6297,8 @@ $('tbMap').addEventListener('click',function(){ openMap(false); });
 $('tbBag').addEventListener('click',function(){ if(!shopOpen) openBag(); });
 $('tbControls').addEventListener('click',function(){ if(shopOpen) return; openPause(); $('howOverlay').classList.add('open'); });
 $('mapClose').addEventListener('click',closeMap);
-$('journalClose').addEventListener('click',closeJournal);
+$('journalClose').addEventListener('click',journalBack);
+$('journalBackTop').addEventListener('click',journalBack);
 $('bagClose').addEventListener('click',function(){ $('bagOverlay').classList.remove('open'); });
 $('shopClose').addEventListener('click',closeShop);
 function openBag(){
@@ -6192,7 +6371,7 @@ window.addEventListener('keydown',function(e){
     return;
   }
   if($('journalOverlay').classList.contains('open')){
-    if(k==='escape'||k==='p'||k==='l') closeJournal();
+    if(k==='escape'||k==='p'||k==='l') journalBack();
     return;
   }
   keys[k===' '?'space':k]=true;
@@ -6304,7 +6483,7 @@ function enterGame(fromCutscene){
   updateHUD(); drawMinimap(); fitCanvas();
 }
 /* GAME_VERSION — bump on every update; shows tiny in the bottom-right of the splash screen. */
-var GAME_VERSION='V41';
+var GAME_VERSION='V42';
 try{ $('splashVersion').textContent=GAME_VERSION; }catch(e){}
 /* Splash (v14): ember artwork from the opening cutscene; Start goes to the slot screen. */
 try{ if(window.PANELS && PANELS[4]) $('splashImg').src=PANELS[4].img; }catch(e){}
