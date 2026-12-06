@@ -379,6 +379,20 @@
   #deathView, #endingView { background:radial-gradient(700px 400px at 50% 70%, rgba(255,120,30,.12), transparent), #05070d; text-align:center; }
   #deathView h1, #endingView h1 { color:#ffd97a; font-size:clamp(30px,6vw,46px); letter-spacing:.08em; text-shadow:0 0 26px rgba(255,140,40,.5); margin:10px 0 6px; font-weight:normal;}
   #deathView p, #endingView p { color:#b9c6de; font-size:17px; max-width:520px; line-height:1.6; }
+  /* v48: graphic-novel card on the epilogue only */
+  #endingView { justify-content:flex-start; }
+  #endingEmbers { margin-top:auto; flex:0 0 auto; }
+  #endingView .title-btns { margin-bottom:auto; }
+  .novel-card { width:min(520px,100%); margin-top:14px; padding:20px 22px 22px; background:rgba(13,22,43,.94); border:1px solid #c9a44a; border-radius:14px; box-shadow:0 10px 34px rgba(0,0,0,.5); }
+  .novel-card h2 { color:#ffd97a; font-size:clamp(22px,5.6vw,30px); line-height:1.25; margin:0 0 10px; }
+  .novel-card p { margin:0 auto 16px; }
+  .novel-link { display:inline-block; max-width:100%; text-decoration:none; font-weight:bold; line-height:1.3; }
+  @media (max-width:480px) {
+    #endingEmbers { height:64px !important; }
+    #endingView h1 { font-size:34px; }
+    #endingView p { font-size:16px; }
+    .novel-card { padding:16px 16px 18px; }
+  }
   /* touch controls */
   #touchUI { position:absolute; inset:auto 0 0 0; z-index:25; display:none; justify-content:space-between; align-items:flex-end; padding:0 12px max(12px, env(safe-area-inset-bottom)); pointer-events:none; }
   body.phone #touchUI { display:flex; }
@@ -866,6 +880,11 @@
     <div class="rising-embers" id="endingEmbers" style="position:relative;height:120px;width:300px"></div>
     <h1>The Light Returns</h1>
     <p id="endingStats"></p>
+    <div class="novel-card">
+      <h2>The journey does not have to end here.</h2>
+      <p>Relive the fall of the old world and the heroes who carried its light in the 200 page graphic novel.</p>
+      <a class="btn gold novel-link" href="https://ejyoungr-hash.github.io/the-remnant-beneath-graphic-novel/" target="_blank" rel="noopener noreferrer">Read the Graphic Novel</a>
+    </div>
     <div class="title-btns">
       <button class="btn gold" id="exploreBtn">Keep Exploring</button>
       <button class="btn gold" id="ngPlusBtn" style="display:none">New Game+ &middot; Cycle 2</button>
@@ -2171,7 +2190,8 @@ var SFX={
   bad:function(){ if(AC){ var t=AC.currentTime; tone(196,t,.22,'sawtooth',.10,null,147); } },
   gameover:function(){ if(AC){ var t=AC.currentTime; [392,330,262,196].forEach(function(f,i){ tone(f,t+i*.3,.5,'sine',.14); }); } },
   roar:function(){ if(AC){ var t=AC.currentTime; tone(90,t,.7,'sawtooth',.2,null,45); noiseBurst(t,.5,.2,500,120); } },
-  door:function(){ playEnvFile('door-creak',0.9); }, /* v40: the Sealed Door grinding open */
+  door:function(){ playEnvFile('door-creak',0.9); }, /* v40: the Sealed Door grinding open (stays open: no shut) */
+  interiorDoor:function(){ playEnvFile('door-open-shut',0.9); }, /* v48: interior door opens, then firmer shut */
   shriek:function(){ playEnvFile('wraith-shriek',0.9); }, /* v40: the Storm Wraith shrieks */
   /* v40: Master Key combine beats — real recordings, each with a synth
      fallback so the moment is never silent if a file fails. The old
@@ -2278,9 +2298,9 @@ function stepSoundFor(){
     return 'cave-echo';
   }
   if(inWater()) return 'water-splash';
-  if(curScreen==='wlake') return 'ice-crack';
+  if(curScreen==='wlake'||curScreen==='wcave') return 'ice-step'; /* v48: Frozen Lake + Ice Caves, distinct from snow */
   if(curScreen==='dbridge') return 'bridge-creak';
-  if(curScreen==='fcave'||curScreen==='mcave'||curScreen==='wcave'||screenRealm(curScreen)==='remnant') return 'cave-echo';
+  if(curScreen==='fcave'||curScreen==='mcave'||screenRealm(curScreen)==='remnant') return 'cave-echo';
   var rl=screenRealm(curScreen);
   if(rl==='dustfall') return 'sand-step';
   if(rl==='whitepeak') return 'snow-step';
@@ -4950,22 +4970,29 @@ function populateInteriorNpcs(){
   var def=interior?INTERIORS[interior]:null;
   if(def&&def.npc) npcs.push({id:def.npc,x:def.npcX,y:def.npcY,homeX:def.npcX,homeY:def.npcY});
 }
-function enterInterior(id){
+function enterInterior(id,instant,anchorOverride){
   if(interior||trans||dlgOpen||itemOpen||shopOpen||cutActive) return false;
+  if(doorAnim&&!instant) return false;
   var def=INTERIORS[id]; if(!def) return false;
   if(def.boss&&!G[def.down]&&bossLocked(def.boss)){
     toast(bossLockMessage(def.boss),6000); return false;
   }
-  interiorAnchor=id==='store'
+  var anchor=anchorOverride||(id==='store'
     ?{screen:curScreen,x:STORE_DOOR.x,y:STORE_DOOR.y,dir:'down'}
-    :{screen:curScreen,x:player.x,y:player.y,dir:player.dir};
+    :{screen:curScreen,x:player.x,y:player.y,dir:player.dir});
+  if(!instant&&doorAnimEligible(id)){
+    doorAnim={kind:'enter',id:id,t:0,dur:2.05,switched:false,anchor:anchor,
+      fromX:player.x,fromY:player.y,fromDir:player.dir,started:Date.now()};
+    player.moving=true; SFX.interiorDoor(); return true;
+  }
+  interiorAnchor=anchor;
   interior=id;
   enemies=[]; pickups=[]; projectiles=[]; particles=[];
   herbsHere=[]; digHere=[]; crystalsHere=[]; oilHere=[]; blanketHere=[]; lightsHere=[];
   populateInteriorNpcs();
   player.x=def.spawn.x; player.y=def.spawn.y; player.dir='up';
   player.atkT=0; player.rangedT=0; player.staffT=0; player.staffBoltT=0;
-  SFX.door();
+  if(!instant) SFX.interiorDoor();
   if(def.boss&&!G[def.down]){
     var bs=bossCaveStats(def.boss);
     enemies.push({x:def.bossX,y:def.bossY,hp:bs.hp,maxhp:bs.hp,t:0,idx:99,hitT:0,boss:true,bossId:def.boss,dmg:bs.dmg,dying:false,dieT:0});
@@ -4981,10 +5008,17 @@ function enterInterior(id){
   updateHUD(); drawMinimap();
   return true;
 }
-function exitInterior(){
+function exitInterior(instant){
   if(!interior||!interiorAnchor) return false;
+  if(doorAnim&&!instant) return false;
   if(dlgOpen||itemOpen||shopOpen||cutActive) return false;
   if(enemies.some(function(e){ return e.boss&&e.dying; })) return false;
+  if(!instant&&doorAnimEligible(interior)){
+    doorAnim={kind:'exit',id:interior,t:0,dur:2.05,switched:false,
+      anchor:{screen:interiorAnchor.screen,x:interiorAnchor.x,y:interiorAnchor.y,dir:interiorAnchor.dir},
+      fromX:player.x,fromY:player.y,fromDir:player.dir,started:Date.now()};
+    player.moving=true; SFX.interiorDoor(); return true;
+  }
   if(typeof rematchActive!=='undefined'&&rematchActive&&rematchActive.interior&&rematchActive.interior===interior) endRematchFlee();
   var a=interiorAnchor;
   interior=null; interiorAnchor=null;
@@ -4993,13 +5027,233 @@ function exitInterior(){
   player.x=a.x; player.y=a.y; player.dir=a.dir;
   projectiles=[]; particles=[];
   spawnScreen(a.screen);
-  SFX.door();
+  if(!instant) SFX.interiorDoor();
   G.screen=a.screen; G.x=Math.round(a.x); G.y=Math.round(a.y); persist();
   updateHUD(); drawMinimap();
   return true;
 }
+
+/* ===== v48 door animation (Revised 3 sample, draw-only transition) =====
+   Brief staged enter/exit for the four building interiors: exterior door
+   swings inward on its hinge, hero steps through, then the interior
+   south-wall door closes over a blended exterior glimpse, timed so the
+   firmer shut in door-open-shut lands as it closes (~1.95s). Logical
+   positions/anchors/saves are exactly the instant enter/exit values;
+   any key/tap skips, reduced-motion keeps the instant transition, and
+   doorAnim is runtime-only so a reload can never soft-lock. */
+var doorAnim=null;
+var DOOR_ANIM_RECTS={
+  store:{x:712,y:132,w:36,h:54,glimpse:'meadow'},
+  renn:{x:146,y:140,w:38,h:56,glimpse:'meadow'},
+  mira:{x:336,y:532,w:38,h:58,glimpse:'meadow'},
+  inn:{x:222,y:256,w:38,h:60,glimpse:'snow'}
+};
+function doorAnimEligible(id){
+  return !!(DOOR_ANIM_RECTS[id]&&!(typeof fxReducedMotion!=='undefined'&&fxReducedMotion));
+}
+function doorSmooth(x){ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }
+function doorLerp(a,b,t){ return a+(b-a)*t; }
+function finishDoorAnim(){
+  if(!doorAnim) return false;
+  var a=doorAnim;
+  if(!a.switched){
+    a.switched=true;
+    if(a.kind==='enter') enterInterior(a.id,true,a.anchor);
+    else exitInterior(true);
+  }
+  if(a.kind==='enter'&&interior===a.id){
+    var def=INTERIORS[a.id]; player.x=def.spawn.x; player.y=def.spawn.y; player.dir='up';
+  }else if(a.kind==='exit'&&!interior){
+    player.x=a.anchor.x; player.y=a.anchor.y; player.dir=a.anchor.dir;
+  }
+  player.moving=false; doorAnim=null;
+  return true;
+}
+function skipDoorAnim(){ return finishDoorAnim(); }
+function updateDoorAnim(dt){
+  if(!doorAnim) return;
+  var a=doorAnim, rect=DOOR_ANIM_RECTS[a.id];
+  a.t+=dt;
+  if(Date.now()-a.started>3500){ finishDoorAnim(); return; } /* failsafe */
+  player.moving=true; player.walkT=(player.walkT||0)+dt;
+  if(a.kind==='enter'){
+    if(a.t<0.95){
+      var k=doorSmooth(a.t/0.95);
+      player.x=doorLerp(a.fromX,rect.x+rect.w/2,k);
+      player.y=doorLerp(a.fromY,rect.y+rect.h-2,k);
+      player.dir='up';
+    }else{
+      if(!a.switched){
+        a.switched=true;
+        if(!enterInterior(a.id,true,a.anchor)){ doorAnim=null; player.moving=false; return; }
+        player.x=480; player.y=592; player.dir='up';
+      }
+      player.x=480;
+      player.y=doorLerp(592,INTERIORS[a.id].spawn.y,doorSmooth((a.t-0.95)/0.55));
+      player.dir='up';
+    }
+  }else{
+    if(a.t<0.95){
+      var k2=doorSmooth(a.t/0.95);
+      player.x=doorLerp(a.fromX,480,k2);
+      player.y=doorLerp(a.fromY,592,k2);
+      player.dir='down';
+    }else{
+      if(!a.switched){
+        a.switched=true;
+        if(!exitInterior(true)){ doorAnim=null; player.moving=false; return; }
+        player.x=rect.x+rect.w/2; player.y=rect.y+rect.h-2; player.dir='down';
+      }
+      var k3=doorSmooth((a.t-0.95)/0.55);
+      player.x=doorLerp(rect.x+rect.w/2,a.anchor.x,k3);
+      player.y=doorLerp(rect.y+rect.h-2,a.anchor.y,k3);
+      player.dir='down';
+    }
+  }
+  if(a.t>=a.dur) finishDoorAnim();
+}
+function drawDoorPanel(g,x,y,w,h,open,hingeRight,keepGlimpse){
+  if(!keepGlimpse){ /* warm opening behind the swinging slab */
+    var og=g.createLinearGradient(x,y,x,y+h);
+    og.addColorStop(0,'#2e1a0c'); og.addColorStop(.55,'#5d3a18'); og.addColorStop(1,'#7d5224');
+    g.fillStyle=og; g.fillRect(x,y,w,h);
+    g.fillStyle='rgba(255,190,95,.18)';
+    g.beginPath(); g.ellipse(x+w/2,y+h*.55,w*.3,h*.3,0,0,7); g.fill();
+  }
+  var shrink=1-open*.82, pw=w*shrink;
+  var hx=hingeRight?x+w:x, fx=hingeRight?hx-pw:hx+pw;
+  var topIn=open*h*.13, botIn=open*h*.07;
+  var grad=g.createLinearGradient(Math.min(hx,fx),y,Math.max(hx,fx),y);
+  grad.addColorStop(0,'#5d3a1c'); grad.addColorStop(.5,'#8a5a2e'); grad.addColorStop(1,'#4e3016');
+  g.fillStyle=grad;
+  g.beginPath();
+  g.moveTo(hx,y); g.lineTo(fx,y+topIn); g.lineTo(fx,y+h-botIn); g.lineTo(hx,y+h);
+  g.closePath(); g.fill();
+  g.strokeStyle='rgba(35,20,8,.9)'; g.lineWidth=2; g.stroke();
+  /* planks + iron bands follow the perspective quad */
+  g.strokeStyle='rgba(45,26,10,.55)'; g.lineWidth=1;
+  for(var i=1;i<4;i++){
+    var px=doorLerp(hx,fx,i/4);
+    g.beginPath(); g.moveTo(px,doorLerp(y,y+topIn,i/4)); g.lineTo(px,doorLerp(y+h,y+h-botIn,i/4)); g.stroke();
+  }
+  g.fillStyle='rgba(42,40,44,.92)';
+  [.18,.78].forEach(function(f){
+    var yy=y+h*f;
+    g.beginPath();
+    g.moveTo(hx,yy); g.lineTo(fx,doorLerp(y+topIn,y+h-botIn,f));
+    g.lineTo(fx,doorLerp(y+topIn,y+h-botIn,f)+4); g.lineTo(hx,yy+4);
+    g.closePath(); g.fill();
+  });
+  /* ring handle near the free edge */
+  var rx=doorLerp(hx,fx,.82), ry=y+h*.52;
+  g.strokeStyle='#2c2c30'; g.lineWidth=2;
+  g.beginPath(); g.arc(rx,ry,Math.max(2.5,w*.09),0,7); g.stroke();
+  /* frame posts */
+  g.fillStyle='rgba(52,34,16,.95)';
+  g.fillRect(x-3,y-3,4,h+5); g.fillRect(x+w-1,y-3,4,h+5); g.fillRect(x-4,y-5,w+8,5);
+}
+function drawDoorGlimpse(g,x,y,w,h,kind){
+  var sky=g.createLinearGradient(x,y,x,y+h);
+  if(kind==='snow'){ sky.addColorStop(0,'#55779e'); sky.addColorStop(.5,'#93b4d2'); sky.addColorStop(1,'#c8dcee'); }
+  else{ sky.addColorStop(0,'#9fc6e8'); sky.addColorStop(.5,'#cfe8c8'); sky.addColorStop(1,'#7fae62'); }
+  g.fillStyle=sky; g.fillRect(x,y,w,h);
+  var hor=y+h*.48;
+  g.fillStyle=kind==='snow'?'#39586a':'#3d6a3e';
+  for(var i=0;i<7;i++){
+    var tx=x+i*(w/6), th=h*(.2+((i*37)%10)/55), tw=w*.2;
+    g.beginPath(); g.moveTo(tx-tw/2,hor); g.lineTo(tx,hor-th); g.lineTo(tx+tw/2,hor); g.closePath(); g.fill();
+  }
+  g.fillStyle=kind==='snow'?'#cfdfef':'#7fae62'; g.fillRect(x,hor,w,h-(hor-y));
+  g.fillStyle=kind==='snow'?'rgba(170,195,220,.85)':'rgba(190,160,105,.9)';
+  g.beginPath();
+  g.moveTo(x+w*.34,y+h); g.lineTo(x+w*.66,y+h); g.lineTo(x+w*.56,hor+4); g.lineTo(x+w*.44,hor+4);
+  g.closePath(); g.fill();
+  if(kind==='snow'){
+    g.fillStyle='rgba(255,255,255,.85)';
+    for(var j=0;j<26;j++){ g.fillRect(x+((j*53)%Math.max(1,Math.floor(w))),y+((j*31)%Math.max(1,Math.floor(h))),2,2); }
+  }
+}
+function drawSouthWallDoor(g,id,open,alpha){
+  var rect=DOOR_ANIM_RECTS[id];
+  var top=500, dx=428, dw=104, dy=512, dh=132;
+  g.save(); g.globalAlpha=alpha;
+  /* feathered seam where floorboards meet the wall */
+  var seam=g.createLinearGradient(0,top-16,0,top+10);
+  seam.addColorStop(0,'rgba(30,18,8,0)'); seam.addColorStop(1,'rgba(30,18,8,.45)');
+  g.fillStyle=seam; g.fillRect(0,top-16,W,26);
+  /* stone wall face */
+  g.fillStyle='#4a3d31'; g.fillRect(0,top,W,H-top);
+  for(var row=0;row<4;row++){
+    var yy=top+row*24, off=(row%2)*-34;
+    for(var xx=off;xx<W;xx+=78){
+      var tone=((xx*7+row*31)%17)-8;
+      g.fillStyle='rgb('+(96+tone)+','+(82+tone)+','+(66+tone)+')';
+      g.fillRect(xx+2,yy+2,74,20);
+      g.fillStyle='rgba(255,225,180,.10)'; g.fillRect(xx+2,yy+2,74,3);
+      g.fillStyle='rgba(20,12,6,.28)'; g.fillRect(xx+2,yy+19,74,3);
+    }
+  }
+  /* warm interior grading, brighter toward the fireplace side */
+  var warm=g.createLinearGradient(0,0,W,0);
+  warm.addColorStop(0,'rgba(255,165,75,.20)'); warm.addColorStop(.5,'rgba(255,165,75,.04)'); warm.addColorStop(1,'rgba(20,12,5,.16)');
+  g.fillStyle=warm; g.fillRect(0,top,W,H-top);
+  for(var sp=0;sp<650;sp++){
+    var sx=(sp*173)%W, sy=top+((sp*97)%(H-top));
+    g.fillStyle=sp%3?'rgba(30,20,12,.16)':'rgba(255,230,190,.10)';
+    g.fillRect(sx,sy,2,2);
+  }
+  /* timber beam + posts */
+  g.fillStyle='#5d3d20'; g.fillRect(0,top,W,12);
+  g.fillStyle='rgba(255,210,150,.18)'; g.fillRect(0,top,W,3);
+  [150,300,640,790].forEach(function(px){ g.fillStyle='#54371c'; g.fillRect(px,top,14,H-top); });
+  /* doorway: blended exterior glimpse, jamb shadow, swinging panel */
+  drawDoorGlimpse(g,dx,dy,dw,dh,rect.glimpse);
+  var jamb=g.createLinearGradient(dx,0,dx+18,0);
+  jamb.addColorStop(0,'rgba(25,16,8,.65)'); jamb.addColorStop(1,'rgba(25,16,8,0)');
+  g.fillStyle=jamb; g.fillRect(dx,dy,18,dh);
+  var jamb2=g.createLinearGradient(dx+dw,0,dx+dw-18,0);
+  jamb2.addColorStop(0,'rgba(25,16,8,.65)'); jamb2.addColorStop(1,'rgba(25,16,8,0)');
+  g.fillStyle=jamb2; g.fillRect(dx+dw-18,dy,18,dh);
+  drawDoorPanel(g,dx,dy,dw,dh,open,false,true);
+  /* threshold plank */
+  g.fillStyle='#654322'; g.fillRect(dx-14,dy-7,dw+28,8);
+  g.strokeStyle='rgba(40,24,10,.7)'; g.lineWidth=1;
+  for(var gy=0;gy<3;gy++){ g.beginPath(); g.moveTo(dx-12,dy-5+gy*3); g.lineTo(dx+dw+12,dy-4+gy*3); g.stroke(); }
+  /* wall lantern */
+  drawFxGlow(g,255,560,46,'255,175,80',.5);
+  g.fillStyle='#2e2418'; g.fillRect(248,544,14,22);
+  g.fillStyle='#ffca7a'; g.fillRect(251,548,8,14);
+  g.restore();
+}
+function doorSouthWallState(){
+  if(!doorAnim) return null;
+  var a=doorAnim;
+  if(a.kind==='enter'&&a.switched)
+    return {open:1-doorSmooth((a.t-1.15)/0.8),
+      alpha:Math.min(1,(a.t-0.95)/0.12)*Math.min(1,Math.max(0,(a.dur-a.t)/0.12))};
+  if(a.kind==='exit'&&!a.switched)
+    return {open:doorSmooth(a.t/0.7),alpha:Math.min(1,a.t/0.12)};
+  return null;
+}
+function drawDoorAnimOverlay(g){
+  if(!doorAnim) return;
+  var a=doorAnim, rect=DOOR_ANIM_RECTS[a.id];
+  if(a.kind==='enter'){
+    if(a.t<0.95){
+      drawDoorPanel(g,rect.x,rect.y,rect.w,rect.h,doorSmooth(a.t/0.55),true);
+      drawHeroSprite(g);
+    } /* interior south wall is drawn in drawWorld, behind the hero */
+  }else{
+    if(a.t<0.95){
+      /* interior south wall is drawn in drawWorld, behind the hero */
+    }else{
+      drawDoorPanel(g,rect.x,rect.y,rect.w,rect.h,1-doorSmooth((a.t-1.15)/0.8),true);
+      drawHeroSprite(g);
+    }
+  }
+}
 function interiorPrompt(){
-  if(!interior) return null;
+  if(doorAnim||!interior) return null;
   var def=INTERIORS[interior];
   if(interior==='store'&&player.y<305&&player.x>200&&player.x<760) return 'E / TALK \u2014 Shop';
   if(interior==='inn'&&dist(player.x,player.y,INN_REST.x,INN_REST.y)<78) return 'E / TALK \u2014 Rest at the inn';
@@ -5128,6 +5382,26 @@ function drawFigure(g,x,y,color,skin,hair,opts){
   g.fillStyle=hair; g.beginPath(); g.arc(x,y-18,9.5,Math.PI,0); g.fill();
   if(opts.hat){ g.fillStyle=opts.hat; g.fillRect(x-11,y-22,22,5); }
 }
+/* v48: one boss health bar for all five bosses. It sits above the boss and
+   follows e.x/e.y as the boss moves; narrower than the sample Eric saw.
+   Name above, remaining-life % inside the bar. */
+function drawBossBar(g,e,label,barY,w){
+  var frac=Math.max(0,Math.min(1,e.maxhp?e.hp/e.maxhp:0));
+  var x=e.x-w/2;
+  g.save();
+  g.fillStyle='rgba(0,0,0,.62)'; g.fillRect(x,barY,w,11);
+  g.fillStyle=frac>0.3?'#e25822':'#c0392b'; g.fillRect(x,barY,w*frac,11);
+  g.strokeStyle=e.hitT>0?'#ffffff':'#ffd97a'; g.lineWidth=e.hitT>0?2:1;
+  g.strokeRect(x-.5,barY-.5,w+1,12);
+  g.textAlign='center';
+  g.font='bold 12px Georgia'; g.fillStyle='rgba(0,0,0,.65)';
+  g.fillText(label,e.x+1,barY-5);
+  g.fillStyle='#ffd97a'; g.fillText(label,e.x,barY-6);
+  g.font='bold 9px Georgia'; g.fillStyle='rgba(0,0,0,.7)';
+  g.fillText(Math.round(frac*100)+'%',e.x+1,barY+10);
+  g.fillStyle='#ffffff'; g.fillText(Math.round(frac*100)+'%',e.x,barY+9);
+  g.restore();
+}
 function drawGrak(g,e){
   var h=138, alpha=1;
   if(e.dying){ var k=Math.max(0,e.dieT/1.8); alpha=k; h=138*(0.7+0.3*k); }
@@ -5145,10 +5419,7 @@ function drawGrak(g,e){
     if(grakImg.complete&&grakImg.naturalWidth){ g.drawImage(grakImg,e.x-60,e.y-69,120,138); }
   }
   g.restore();
-  g.fillStyle='rgba(0,0,0,.55)'; g.fillRect(e.x-52,e.y-132,104,8);
-  g.fillStyle='#e25822'; g.fillRect(e.x-52,e.y-132,104*Math.max(0,e.hp/e.maxhp),8);
-  g.strokeStyle='#ffd97a'; g.lineWidth=1; g.strokeRect(e.x-52.5,e.y-132.5,105,9);
-  g.fillStyle='#ffd97a'; g.font='bold 12px Georgia'; g.textAlign='center'; g.fillText('GRAK, THE GOBLIN KING',e.x,e.y-140);
+  drawBossBar(g,e,'GRAK, THE GOBLIN KING',e.y-136,88);
 }
 function drawThornwolf(g,e){
   var h=110, alpha=1;
@@ -5168,10 +5439,7 @@ function drawThornwolf(g,e){
     g.fillStyle='#9fd8ff'; g.beginPath(); g.arc(e.x-12,e.y-22,3,0,7); g.arc(e.x+12,e.y-22,3,0,7); g.fill();
   }
   g.restore();
-  g.fillStyle='rgba(0,0,0,.55)'; g.fillRect(e.x-52,e.y-132,104,8);
-  g.fillStyle='#e25822'; g.fillRect(e.x-52,e.y-132,104*Math.max(0,e.hp/e.maxhp),8);
-  g.strokeStyle='#ffd97a'; g.lineWidth=1; g.strokeRect(e.x-52.5,e.y-132.5,105,9);
-  g.fillStyle='#ffd97a'; g.font='bold 12px Georgia'; g.textAlign='center'; g.fillText('THORNWOLF, ALPHA OF THE SHADOW WOLVES',e.x,e.y-140);
+  drawBossBar(g,e,'THORNWOLF, ALPHA OF THE SHADOW WOLVES',e.y-112,88);
 }
 function drawColossus(g,e){
   var h=140, alpha=1;
@@ -5184,10 +5452,7 @@ function drawColossus(g,e){
     g.fillStyle='#ffb347'; g.beginPath(); g.arc(e.x-12,e.y-22,3,0,7); g.arc(e.x+12,e.y-22,3,0,7); g.fill();
   }
   g.restore();
-  g.fillStyle='rgba(0,0,0,.55)'; g.fillRect(e.x-60,e.y-162,120,8);
-  g.fillStyle='#e25822'; g.fillRect(e.x-60,e.y-162,120*Math.max(0,e.hp/e.maxhp),8);
-  g.strokeStyle='#ffd97a'; g.lineWidth=1; g.strokeRect(e.x-60.5,e.y-162.5,121,9);
-  g.fillStyle='#ffd97a'; g.font='bold 12px Georgia'; g.textAlign='center'; g.fillText('DUNE COLOSSUS, ANCIENT SANDSTONE GOLEM',e.x,e.y-170);
+  drawBossBar(g,e,'KORVATH, THE DUNE COLOSSUS',e.y-140,96);
 }
 /* One real arm for the Storm Wraith: a generated pixel-art ice arm with a
    claw hand (spriteImgs['wraith_arm']), drawn rotated around the shoulder.
@@ -5281,7 +5546,7 @@ function drawWraith(g,e){
     g.fillStyle='#b8d8ff'; g.beginPath(); g.arc(e.x-12,e.y-22,3,0,7); g.arc(e.x+12,e.y-22,3,0,7); g.fill();
   }
   g.restore();
-  if(!e.dying){ g.fillStyle='rgba(255,255,255,.9)'; g.font='bold 12px Georgia'; g.textAlign='center'; g.fillText('STORM WRAITH, VOICE OF THE MOUNTAIN',e.x,e.y-170); }
+  if(!e.dying) drawBossBar(g,e,'STORM WRAITH, VOICE OF THE MOUNTAIN',e.y-142,96);
 }
 function drawShadow(g,e){
   var h=150, alpha=1;
@@ -5317,10 +5582,7 @@ function drawShadow(g,e){
     g.fillStyle='#ffd97a'; g.beginPath(); g.arc(e.x-12,e.y-22,3,0,7); g.arc(e.x+12,e.y-22,3,0,7); g.fill();
   }
   g.restore();
-  g.fillStyle='rgba(0,0,0,.55)'; g.fillRect(e.x-60,e.y-172,120,8);
-  g.fillStyle='#e25822'; g.fillRect(e.x-60,e.y-172,120*Math.max(0,e.hp/e.maxhp),8);
-  g.strokeStyle='#ffd97a'; g.lineWidth=1; g.strokeRect(e.x-60.5,e.y-172.5,121,9);
-  g.fillStyle='#ffd97a'; g.font='bold 12px Georgia'; g.textAlign='center'; g.fillText('THE SHADOW KNIGHT',e.x,e.y-180);
+  drawBossBar(g,e,'THE SHADOW KNIGHT',e.y-166,96);
 }
 function drawEnemy(g,e){
   if(e.boss){ if(e.bossId==='thornwolf') drawThornwolf(g,e); else if(e.bossId==='colossus') drawColossus(g,e); else if(e.bossId==='wraith') drawWraith(g,e); else if(e.bossId==='shadowknight') drawShadow(g,e); else drawGrak(g,e); return; }
@@ -5622,6 +5884,8 @@ function drawWorld(g,screenId,ox,oy,drawDynamics){
     if(!drawDynamics) return;
     g.save(); g.translate(ox,oy);
     drawFxLightSources(g,screenId);
+    var dsw=(typeof doorSouthWallState==='function')?doorSouthWallState():null;
+    if(dsw&&doorAnim.id===interior) drawSouthWallDoor(g,interior,dsw.open,dsw.alpha);
     /* shopkeeper behind the counter: sprite, then the counter strip of the
        background redrawn over the lower body, then name / quest marker */
     npcs.forEach(function(n){
@@ -5676,18 +5940,18 @@ function drawWorld(g,screenId,ox,oy,drawDynamics){
     g.fillStyle='#ffd97a'; g.font='bold 20px Georgia'; g.textAlign='center';
     if(npcHasQuest('renn')) g.fillText('!',252,120+Math.sin(Date.now()/300)*2);
     if(npcHasQuest('mira')) g.fillText('!',452,480+Math.sin(Date.now()/300)*2);
-    if(dist(player.x,player.y,STORE_DOOR.x,STORE_DOOR.y)<72)
+    if(!doorAnim&&dist(player.x,player.y,STORE_DOOR.x,STORE_DOOR.y)<72)
       drawPromptPill(g,'E / TALK \u2014 Enter store',STORE_DOOR.x,216);
-    if(dist(player.x,player.y,RENN_DOOR.x,RENN_DOOR.y)<72)
+    if(!doorAnim&&dist(player.x,player.y,RENN_DOOR.x,RENN_DOOR.y)<72)
       drawPromptPill(g,"E / TALK \u2014 Enter Renn's Armory",RENN_DOOR.x,248);
-    if(dist(player.x,player.y,MIRA_DOOR.x,MIRA_DOOR.y)<72)
+    if(!doorAnim&&dist(player.x,player.y,MIRA_DOOR.x,MIRA_DOOR.y)<72)
       drawPromptPill(g,"E / TALK \u2014 Enter Mira's cottage",MIRA_DOOR.x,612);
   }
   if(screenId==='winn'&&G){
     drawHangingSign(g,338,248,'INN');
     if(npcHasQuest('hilda')){ g.fillStyle='#ffd97a'; g.font='bold 20px Georgia'; g.textAlign='center';
       g.fillText('!',290,252+Math.sin(Date.now()/300)*2); }
-    if(dist(player.x,player.y,INN_DOOR.x,INN_DOOR.y)<72)
+    if(!doorAnim&&dist(player.x,player.y,INN_DOOR.x,INN_DOOR.y)<72)
       drawPromptPill(g,"E / TALK \u2014 Enter Hilda's inn",INN_DOOR.x,352);
   }
   /* boss-cave approach labels, sealed mouths and enter prompts */
@@ -6202,6 +6466,7 @@ function openGirlChest(){
   }
 }
 function tryInteract(){
+  if(doorAnim){ skipDoorAnim(); return; }
   if(dlgOpen||itemOpen||paused||shopOpen) return;
   if(interior){
     if(interior==='store'&&player.y<305&&player.x>200&&player.x<760){ openShop('store'); return; }
@@ -7000,6 +7265,16 @@ function render(dt){
       if(dir==='up') player.y=H-26; if(dir==='down') player.y=26;
       enterScreen(to,dir);
     }
+    return;
+  }
+  if(doorAnim){
+    updateDoorAnim(dt);
+    ctx.save(); ctx.translate(fxOff.x,fxOff.y);
+    drawWorld(ctx,curScreen,0,0,true);
+    drawDoorAnimOverlay(ctx);
+    ctx.restore();
+    drawFxGrade(ctx,curScreen);
+    if(combineActive) drawMasterKeyCombine(ctx,dt);
     return;
   }
   if(!paused&&!dlgOpen&&!itemOpen&&!cutActive&&!shopOpen&&!combineActive) update(fxDt);
@@ -8534,6 +8809,7 @@ $('tbFull').addEventListener('click',toggleFullscreen);
 document.addEventListener('fullscreenchange',syncFullscreenButtons);
 syncFullscreenButtons();
 $('pQuit').addEventListener('click',function(){
+  if(doorAnim) skipDoorAnim();
   rematchActive=null; bossMusic=false;
   G.x=Math.round(player.x); G.y=Math.round(player.y); G.screen=curScreen; persist();
   closePause(); inGame=false; G=null; showView('titleView'); renderSlots();
@@ -8589,6 +8865,7 @@ function openBag(){
 /* ================= INPUT ================= */
 window.addEventListener('keydown',function(e){
   var k=e.key.toLowerCase();
+  if(doorAnim){ skipDoorAnim(); return; }
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(k)>=0) e.preventDefault();
   if(cutActive){ if(k===' '||k==='enter') advanceCutscene(); return; }
   if(combineActive){ if((k===' '||k==='enter'||k==='e')&&combineT>2.6) closeMasterKeyCombine(); return; }
@@ -8690,6 +8967,7 @@ $('tbInteract').addEventListener('pointerdown',function(e){ e.preventDefault(); 
 $('tbSpecial').addEventListener('pointerdown',function(e){ e.preventDefault(); audioInit();
   if(itemOpen) closeItemFind(); else if(dlgOpen) advanceDialogue(); else doSpecial(); });
 document.addEventListener('pointerdown',function(){ audioInit(); },{once:true});
+document.addEventListener('pointerdown',function(){ if(doorAnim) skipDoorAnim(); },true);
 /* ================= CANVAS FIT & BOOT ================= */
 function fitCanvas(){
   var wpx=window.innerWidth, hpx=window.innerHeight;
@@ -8769,7 +9047,7 @@ function enterGame(fromCutscene){
   if(!G.charms) G.charms=[];
   if(!G.equipped) G.equipped=[];
   showView('gameView');
-  interior=null; interiorAnchor=null;
+  interior=null; interiorAnchor=null; doorAnim=null;
   player.x=G.x||480; player.y=G.y||520; player.dir='down';
   girlState = (G.girlMet&&G.girlChests<4)?'leading':'idle';
   chestVisible=false;
@@ -8781,7 +9059,7 @@ function enterGame(fromCutscene){
   updateHUD(); drawMinimap(); fitCanvas();
 }
 /* GAME_VERSION — bump on every update; shows tiny in the bottom-right of the splash screen. */
-var GAME_VERSION='V47';
+var GAME_VERSION='V48';
 try{ $('splashVersion').textContent=GAME_VERSION; }catch(e){}
 /* Splash (v14): ember artwork from the opening cutscene; Start goes to the slot screen. */
 try{ if(window.PANELS && PANELS[4]) $('splashImg').src=PANELS[4].img; }catch(e){}
